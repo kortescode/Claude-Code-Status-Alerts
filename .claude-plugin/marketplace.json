@@ -11,7 +11,7 @@
       "name": "status-alerts",
       "source": "./plugin",
       "description": "Hooks for the Status & Alerts for Claude Code VS Code extension: Claude Code status in the window title, background agent count, desktop notifications and spoken announcements.",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "category": "productivity",
       "keywords": [
         "vscode",

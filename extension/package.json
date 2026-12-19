@@ -2,7 +2,7 @@
   "name": "claude-code-status-alerts",
   "displayName": "Status & Alerts for Claude Code",
   "description": "See what Claude Code is doing from the taskbar: a status dot in the VS Code window title, background agent count, desktop notifications, status bar item and optional spoken announcements.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "kortescode",
   "author": "Henri Hardillier",
   "license": "Apache-2.0",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+Documentation only: no change to the extension or the hooks.
+
+- New "The window title" section: where `${claudeCodeStatus}` goes (default title, user settings or a project's `.vscode/settings.json`), with an example.
+- New picture showing the window title dot, a desktop notification and a spoken alert together.
+
 ## 0.2.0
 
 First public release.
