@@ -40,6 +40,8 @@ See what Claude Code is doing without switching windows. A status dot in the VS 
    ```
 3. Start a new Claude Code session in a folder open in VS Code.
 
+The dot comes from a `${claudeCodeStatus}` title variable, which the extension adds at the start of the default window title. If you set your own `window.title`, the extension offers to add it; you can also place it yourself, for example `"window.title": "${claudeCodeStatus}${rootName}"`.
+
 Requirements: VS Code 1.93 or later, Claude Code (in the terminal or the VS Code extension), and on Windows, Git for Windows (the hooks run in Git Bash). See the [extension README](extension/README.md) for settings, commands and troubleshooting.
 
 ## How it works
