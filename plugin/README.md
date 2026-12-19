@@ -11,7 +11,7 @@ The plugin only reports events. Each hook writes the event to a small file in `~
 /plugin install status-alerts@your-github-user
 ```
 
-Then install the Status & Alerts extension from the VS Code Marketplace. If the extension already added the same hooks to your `~/.claude/settings.json`, run `Status & Alerts: Remove Claude Code hooks` in VS Code so events are not reported twice.
+Then install the Status & Alerts extension from the VS Code Marketplace. If the extension already added the same hooks to your `~/.claude/settings.json`, run `Status & Alerts for Claude Code: Remove hooks` in VS Code so events are not reported twice.
 
 ## Requirements
 

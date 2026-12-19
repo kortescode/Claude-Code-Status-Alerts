@@ -44,62 +44,62 @@
       {
         "command": "statusAlerts.checkSetup",
         "title": "Check setup",
-        "category": "Status & Alerts"
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.chooseAlerts",
         "title": "Choose alerts (title, status bar, notification, voice)",
-        "category": "Status & Alerts"
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.installHooks",
-        "title": "Install Claude Code hooks",
-        "category": "Status & Alerts"
+        "title": "Install hooks",
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.uninstallHooks",
-        "title": "Remove Claude Code hooks",
-        "category": "Status & Alerts"
+        "title": "Remove hooks",
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.addToTitle",
         "title": "Add status to window title",
-        "category": "Status & Alerts"
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.testNotification",
         "title": "Test notification",
-        "category": "Status & Alerts"
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.testVoice",
         "title": "Test voice",
-        "category": "Status & Alerts"
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.toggleNotifications",
         "title": "Toggle notifications",
-        "category": "Status & Alerts"
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.toggleVoice",
         "title": "Toggle voice",
-        "category": "Status & Alerts"
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.reset",
         "title": "Reset status",
-        "category": "Status & Alerts"
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.showLog",
         "title": "Show log",
-        "category": "Status & Alerts"
+        "category": "Status & Alerts for Claude Code"
       },
       {
         "command": "statusAlerts.openSettings",
         "title": "Open settings",
-        "category": "Status & Alerts"
+        "category": "Status & Alerts for Claude Code"
       }
     ],
     "configuration": {

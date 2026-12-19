@@ -19,7 +19,7 @@ Capy Planet - main.py - Visual Studio Code           Nothing running
 - **Desktop notifications** from your OS. On Windows, clicking one brings back the VS Code window of that project, and a new notification replaces the previous one instead of piling up.
 - **Spoken announcements** (off by default) with the project name: "Capy Planet is done", "Capy Planet needs your permission".
 - **Quiet when you are looking**: no notification or voice while the window is focused, plus optional quiet hours.
-- **Pick your alerts**: window title dot, status bar, notification and voice can each be switched on or off. Run `Status & Alerts: Choose alerts` or click the status bar item.
+- **Pick your alerts**: window title dot, status bar, notification and voice can each be switched on or off. Run `Status & Alerts for Claude Code: Choose alerts` or click the status bar item.
 - **Fully configurable**: symbols, count format, which events alert on each channel, voice, language, speed, volume, custom messages.
 
 ## Getting started
@@ -74,7 +74,7 @@ Each Claude Code hook writes the event to a small file in `~/.claude/status-aler
 
 ## Commands
 
-`Status & Alerts: Choose alerts`, `Check setup`, `Install Claude Code hooks`, `Remove Claude Code hooks`, `Add status to window title`, `Test notification`, `Test voice`, `Toggle notifications`, `Toggle voice`, `Reset status`, `Show log`, `Open settings`.
+`Status & Alerts for Claude Code: Choose alerts`, `Check setup`, `Install hooks`, `Remove hooks`, `Add status to window title`, `Test notification`, `Test voice`, `Toggle notifications`, `Toggle voice`, `Reset status`, `Show log`, `Open settings`.
 
 ## Privacy
 
