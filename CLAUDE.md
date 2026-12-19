@@ -85,4 +85,4 @@ Release: bump `version` in `extension/package.json`, add a CHANGELOG entry, run 
 - [ ] GitHub repo public, tag v0.2.0, release with the .vsix
 - [ ] VS Code Marketplace: publisher created, .vsix uploaded from the publisher portal
 - [ ] Open VSX (Cursor, VSCodium): Eclipse account, publisher agreement, `npx ovsx publish <vsix> -p <token>`
-- [ ] Claude Code community marketplace: submit via https://platform.claude.com/plugins/submit
+- Claude Code plugin directory: not possible. Its validator (December 2026) accepts hooks, of any type, and scripts only from Verified organizations, and the plugin is only hooks. Users install the hooks from the extension, or from our own marketplace (`/plugin marketplace add kortescode/Claude-Code-Status-Alerts`).
