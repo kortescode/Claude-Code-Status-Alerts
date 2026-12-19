@@ -157,13 +157,14 @@ async function speakLinux(r: SpeakRequest): Promise<void> {
   if (r.voiceName) {
     spdArgs.push('-y', r.voiceName);
   }
-  const code = await run('spd-say', [...spdArgs, text]);
+  // '--' ends option parsing, so a text starting with '-' is never read as an option
+  const code = await run('spd-say', [...spdArgs, '--', text]);
   if (code !== 0) {
     const espeakArgs = ['-s', String(Math.round(175 * r.rate)), '-a', String(Math.round(r.volume * 2))];
     if (r.voiceName) {
       espeakArgs.push('-v', r.voiceName);
     }
-    await run('espeak', [...espeakArgs, text]);
+    await run('espeak', [...espeakArgs, '--', text]);
   }
 }
 

@@ -98,9 +98,10 @@ export async function notify(r: NotifyRequest): Promise<boolean> {
       'end run',
     ];
     const args = script.flatMap((line) => ['-e', line]);
-    return (await run('osascript', [...args, r.title, r.body])) === 0;
+    // '--' ends option parsing, so a title or text starting with '-' is never read as an option
+    return (await run('osascript', [...args, '--', r.title, r.body])) === 0;
   }
   // Linux: replace the previous notification of the same project where the server supports it
   const hint = `string:x-canonical-private-synchronous:status-alerts-${toastTag(r.folder)}`;
-  return (await run('notify-send', ['-a', 'Status & Alerts', '-h', hint, r.title, r.body])) === 0;
+  return (await run('notify-send', ['-a', 'Status & Alerts', '-h', hint, '--', r.title, r.body])) === 0;
 }
