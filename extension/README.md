@@ -2,7 +2,7 @@
 
 See what Claude Code is doing without switching windows. Status & Alerts adds a status dot to the VS Code window title, so you can read it from the Windows taskbar, the macOS Dock menu or any window switcher. It can also show a desktop notification or speak a short announcement when Claude finishes or needs you. You choose which alerts you want.
 
-<!-- Screenshot: add an https link to docs/images/taskbar.gif here once recorded -->
+![Windows taskbar: each VS Code window shows its Claude Code status before its title](https://raw.githubusercontent.com/kortescode/status-alerts/main/docs/images/taskbar.png)
 
 ```
 🔵 main.py - Capy Planet - Visual Studio Code       Claude is working
@@ -26,15 +26,19 @@ See what Claude Code is doing without switching windows. Status & Alerts adds a 
 - **Pick your alerts**: window title dot, status bar, notification and voice can each be switched on or off from `Status & Alerts for Claude Code: Choose alerts`.
 - **Fully configurable**: symbols, count format, which events alert on each channel, voice, language, speed, volume, custom messages.
 
+![Desktop notification: Capy Planet needs your permission](https://raw.githubusercontent.com/kortescode/status-alerts/main/docs/images/notification.png)
+
 ## Getting started
 
 1. Install the extension.
 2. Accept the prompt to install the Claude Code hooks. They are added to `~/.claude/settings.json` (the original file is kept as `settings.json.status-alerts-backup`). If you prefer, use the Claude Code plugin instead and choose "I use the plugin":
    ```
-   /plugin marketplace add your-github-user/status-alerts
-   /plugin install status-alerts@your-github-user
+   /plugin marketplace add kortescode/status-alerts
+   /plugin install status-alerts@kortescode
    ```
 3. Choose your alerts when asked. Window title dot, status bar and notifications are on by default; voice is off.
+
+   ![Choosing alerts: window title dot, status bar, desktop notification, voice](https://raw.githubusercontent.com/kortescode/status-alerts/main/docs/images/picker.png)
 4. Start a new Claude Code session in a folder open in VS Code. Sessions that were already running do not see new hooks.
 
 The dot is placed at the start of the title, so it stays visible when the taskbar cuts long titles. If you set your own `window.title`, the extension offers to add `${claudeCodeStatus}` at the start. You can also place it yourself, for example `"window.title": "${claudeCodeStatus}${rootName}"`. To put it at the end instead, use `"${rootName}${claudeCodeStatus}"` and set `statusAlerts.title.prefix` to a space and `statusAlerts.title.suffix` to an empty string.
@@ -60,7 +64,7 @@ The dot is placed at the start of the title, so it stays visible when the taskba
 | `statusAlerts.notifications.enabled` | `true` | Show desktop notifications |
 | `statusAlerts.notifications.announce` | all | Events notified: `done`, `permission`, `question`, `error` |
 | `statusAlerts.notifications.sound` | `true` | System notification sound |
-| `statusAlerts.notifications.windowsAppId` | empty | Windows only, advanced: app the notification is shown under |
+| `statusAlerts.notifications.windowsAppId` | empty | Windows only, advanced: app the notification is shown under. Empty: Visual Studio Code when installed, else Windows PowerShell |
 | `statusAlerts.voice.enabled` | `false` | Speak announcements |
 | `statusAlerts.voice.announce` | all | Events spoken |
 | `statusAlerts.voice.chime` | `true` | Short system sound before the voice |
@@ -90,7 +94,7 @@ All commands are under `Status & Alerts for Claude Code` in the Command Palette:
 - **No notification or voice.** Use `Test notification` and `Test voice`, and check that the window is not focused (`skipWhenFocused`) and that the turn lasted longer than `minTurnSeconds`.
 - **`CLAUDE_CONFIG_DIR`.** If you set it, set it for VS Code too, so the hooks and the extension use the same folder.
 - **Remote windows** (SSH, WSL, dev containers) are not supported yet.
-- **Anything else.** Run `Show log` and attach its output to an [issue](https://github.com/your-github-user/status-alerts/issues). The log only contains event kinds and short session ids.
+- **Anything else.** Run `Show log` and attach its output to an [issue](https://github.com/kortescode/status-alerts/issues). The log only contains event kinds and short session ids.
 
 ## How it works
 
@@ -98,11 +102,11 @@ Each Claude Code hook writes the event to a small file in `~/.claude/status-aler
 
 ## Uninstall
 
-Run `Status & Alerts for Claude Code: Remove hooks` first, then uninstall the extension. If you used the plugin, run `/plugin uninstall status-alerts@your-github-user` in Claude Code.
+Run `Status & Alerts for Claude Code: Remove hooks` first, then uninstall the extension. If you used the plugin, run `/plugin uninstall status-alerts@kortescode` in Claude Code.
 
 ## Privacy
 
-Everything stays on your machine. Event files are readable by you only, deleted within seconds by the window that handles them (after a few minutes if no window does), and no data is sent anywhere. See the [privacy policy](https://github.com/your-github-user/status-alerts/blob/main/PRIVACY.md).
+Everything stays on your machine. Event files are readable by you only, deleted within seconds by the window that handles them (after a few minutes if no window does), and no data is sent anywhere. See the [privacy policy](https://github.com/kortescode/status-alerts/blob/main/PRIVACY.md).
 
 ## Licence
 

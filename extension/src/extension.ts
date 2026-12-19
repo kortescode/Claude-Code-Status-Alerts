@@ -3,7 +3,7 @@ import * as vscode from 'vscode';
 import { AlertSettings, allMessages, CATEGORY, decideAlert, Language, languageOf, LANGUAGES, message, nameFromTitle } from './alerts';
 import { EventWatcher, HookEvent, isInside } from './events';
 import { gitBashFound, hookStatus, installHooks, uninstallHooks } from './installer';
-import { notify } from './notify';
+import { EDITOR_APP_IDS, notify } from './notify';
 import { Announcement, combine, newSession, Session, step, StepResult } from './state';
 import { speak } from './voice';
 
@@ -181,6 +181,7 @@ function alert(a: Announcement, sessionId: string, count: number, turnSeconds?: 
       // The voice brings its own chime: avoid two sounds at once
       sound: c.get<boolean>('notifications.sound', true) && !decision.voice,
       windowsAppId: c.get<string>('notifications.windowsAppId', ''),
+      editorAppId: EDITOR_APP_IDS[vscode.env.appName],
     }).then((ok) => {
       if (!ok) {
         log('Notification could not be shown');
@@ -251,9 +252,9 @@ function sweepStale(): void {
 async function chooseAlerts(): Promise<boolean> {
   const c = cfg();
   const items: (vscode.QuickPickItem & { setting: string })[] = [
-    { label: '$(symbol-color) Window title dot', description: '⚪ 🔵 🟠 🔴 at the end of the title, visible from the taskbar', setting: 'title.enabled' },
+    { label: '$(symbol-color) Window title dot', description: '⚪ 🔵 🟠 🔴 at the start of the title, visible from the taskbar', setting: 'title.enabled' },
     { label: '$(layout-statusbar) Status bar', description: 'Claude status at the bottom of the window', setting: 'statusBar.enabled' },
-    { label: '$(bell) Desktop notification', description: 'Notification from your OS (on Windows, click it to come back to the project)', setting: 'notifications.enabled' },
+    { label: '$(bell) Desktop notification', description: 'OS notification; on Windows, click it to return to the project', setting: 'notifications.enabled' },
     { label: '$(unmute) Voice', description: '"Capy Planet is done", spoken by your system voice', setting: 'voice.enabled' },
   ];
   const defaults: Record<string, boolean> = {
@@ -348,7 +349,7 @@ async function checkHooks(ctx: vscode.ExtensionContext, interactive: boolean): P
   } else if (pick === 'I use the plugin') {
     await ctx.globalState.update('hooksPromptDismissed', true);
     void vscode.window.showInformationMessage(
-      'In Claude Code: /plugin marketplace add your-github-user/status-alerts then /plugin install status-alerts@your-github-user',
+      'In Claude Code: /plugin marketplace add kortescode/status-alerts then /plugin install status-alerts@kortescode',
     );
   } else if (pick === 'Not now') {
     await ctx.globalState.update('hooksPromptDismissed', true);

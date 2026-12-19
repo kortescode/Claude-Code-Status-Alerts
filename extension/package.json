@@ -3,18 +3,18 @@
   "displayName": "Status & Alerts for Claude Code",
   "description": "See what Claude Code is doing from the taskbar: a status dot in the VS Code window title, background agent count, desktop notifications, status bar item and optional spoken announcements.",
   "version": "0.2.0",
-  "publisher": "your-publisher-id",
+  "publisher": "kortescode",
   "author": "Henri Hardillier",
   "license": "MIT",
   "icon": "icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-github-user/status-alerts"
+    "url": "https://github.com/kortescode/status-alerts"
   },
   "bugs": {
-    "url": "https://github.com/your-github-user/status-alerts/issues"
+    "url": "https://github.com/kortescode/status-alerts/issues"
   },
-  "homepage": "https://github.com/your-github-user/status-alerts#readme",
+  "homepage": "https://github.com/kortescode/status-alerts#readme",
   "engines": {
     "vscode": "^1.93.0"
   },
@@ -223,7 +223,7 @@
         "statusAlerts.notifications.windowsAppId": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Windows only, advanced: AppUserModelID the notification is shown under. Empty uses Windows PowerShell, which is always available.",
+          "markdownDescription": "Windows only, advanced: AppUserModelID the notification is shown under. Empty: Visual Studio Code's own (its name and icon) when it is installed, else Windows PowerShell, which is always available.",
           "order": 13
         },
         "statusAlerts.voice.enabled": {

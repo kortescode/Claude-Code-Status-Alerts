@@ -5,8 +5,8 @@
   "author": {
     "name": "Henri Hardillier"
   },
-  "homepage": "https://github.com/your-github-user/status-alerts",
-  "repository": "https://github.com/your-github-user/status-alerts",
+  "homepage": "https://github.com/kortescode/status-alerts",
+  "repository": "https://github.com/kortescode/status-alerts",
   "license": "MIT",
   "keywords": [
     "vscode",
@@ -17,7 +17,7 @@
     "agents"
   ],
   "icon": ".claude-plugin/icon.png",
-  "documentationUrl": "https://github.com/your-github-user/status-alerts#readme",
-  "supportUrl": "https://github.com/your-github-user/status-alerts/issues",
-  "privacyPolicyUrl": "https://github.com/your-github-user/status-alerts/blob/main/PRIVACY.md"
+  "documentationUrl": "https://github.com/kortescode/status-alerts#readme",
+  "supportUrl": "https://github.com/kortescode/status-alerts/issues",
+  "privacyPolicyUrl": "https://github.com/kortescode/status-alerts/blob/main/PRIVACY.md"
 }

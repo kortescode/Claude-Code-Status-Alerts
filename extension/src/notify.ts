@@ -1,6 +1,6 @@
 /**
  * Desktop notifications using each OS's own notification centre.
- *  - Windows: native toast. Clicking it brings back the VS Code window of the project.
+ *  - Windows: native toast, shown under VS Code's name and icon. Clicking it brings back the VS Code window of the project.
  *             A new toast for the same project replaces the previous one.
  *  - macOS:   Notification Centre (osascript)
  *  - Linux:   notify-send
@@ -18,9 +18,17 @@ export interface NotifyRequest {
   uriScheme: string;
   /** Play the system notification sound. */
   sound: boolean;
-  /** Windows only: AppUserModelID the toast is shown under. Empty = Windows PowerShell. */
+  /** Windows only: AppUserModelID the toast is shown under, from the settings. Empty = the editor's own. */
   windowsAppId: string;
+  /** Windows only: the editor's AppUserModelID, used when it is registered (installed VS Code). */
+  editorAppId?: string;
 }
+
+/** AppUserModelIDs that VS Code's Windows installers register, by vscode.env.appName. */
+export const EDITOR_APP_IDS: Record<string, string> = {
+  'Visual Studio Code': 'Microsoft.VisualStudioCode',
+  'Visual Studio Code - Insiders': 'Microsoft.VisualStudioCodeInsiders',
+};
 
 /** Windows PowerShell's AppUserModelID: always registered, so toasts always show. */
 export const POWERSHELL_APP_ID = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';
@@ -72,7 +80,13 @@ try {
   $toast = New-Object Windows.UI.Notifications.ToastNotification $xml
   $toast.Tag = $env:STATUS_ALERTS_TOAST_TAG
   $toast.Group = 'status-alerts'
-  [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($env:STATUS_ALERTS_APP_ID).Show($toast)
+  $appId = $env:STATUS_ALERTS_APP_ID
+  # Show the toast under the editor's name and icon when Windows knows it (not for portable installs)
+  $editor = $env:STATUS_ALERTS_EDITOR_APP_ID
+  if ($editor) {
+    try { if (Get-StartApps | Where-Object { $_.AppID -eq $editor }) { $appId = $editor } } catch { }
+  }
+  [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId).Show($toast)
 } catch { exit 1 }
 `;
 
@@ -95,6 +109,8 @@ export async function notify(r: NotifyRequest): Promise<boolean> {
       STATUS_ALERTS_TOAST_XML: toastXml(r),
       STATUS_ALERTS_TOAST_TAG: toastTag(r.folder),
       STATUS_ALERTS_APP_ID: r.windowsAppId || POWERSHELL_APP_ID,
+      // An app id set in the settings wins; otherwise try the editor's
+      STATUS_ALERTS_EDITOR_APP_ID: r.windowsAppId ? '' : (r.editorAppId ?? ''),
     };
     const encoded = Buffer.from(WINDOWS_SCRIPT, 'utf16le').toString('base64');
     return (await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], env)) === 0;

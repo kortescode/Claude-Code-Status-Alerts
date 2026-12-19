@@ -80,8 +80,8 @@ Release: bump `version` in `extension/package.json`, add a CHANGELOG entry, run 
 ## Publishing checklist
 
 - [ ] One week of real use on Windows; fix what comes up
-- [ ] `node scripts/set-identity.js --github <user> --publisher <id>`
-- [ ] Screenshots or a GIF in `docs/images/`, linked from `extension/README.md` with https URLs
+- [x] `node scripts/set-identity.js --github kortescode --publisher kortescode`
+- [x] Screenshots in `docs/images/` (taskbar, notification, picker), linked from the READMEs with https URLs; logo in `docs/logo.svg`
 - [ ] GitHub repo public, tag v0.2.0, release with the .vsix
 - [ ] VS Code Marketplace: publisher created, .vsix uploaded from the publisher portal
 - [ ] Open VSX (Cursor, VSCodium): Eclipse account, publisher agreement, `npx ovsx publish <vsix> -p <token>`

@@ -286,7 +286,7 @@ test('install keeps other settings and hooks, uninstall restores them', () => {
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, 'utf8')), original);
   assert.strictEqual(inst.hookStatus().installed, false);
 
-  after.enabledPlugins['status-alerts@your-github-user'] = true;
+  after.enabledPlugins['status-alerts@kortescode'] = true;
   fs.writeFileSync(file, JSON.stringify(after));
   assert.strictEqual(inst.hookStatus().pluginEnabled, true);
   fs.rmSync(dir, { recursive: true });

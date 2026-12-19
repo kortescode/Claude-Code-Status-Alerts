@@ -6,11 +6,11 @@ The plugin only reports events. Each hook writes the event to a small file in `~
 
 ## Install
 
-1. Install the [Status & Alerts for Claude Code](https://marketplace.visualstudio.com/items?itemName=your-publisher-id.status-alerts) extension in VS Code (or from [Open VSX](https://open-vsx.org/extension/your-publisher-id/status-alerts) for Cursor and VSCodium). When it offers to install the hooks, choose "I use the plugin".
+1. Install the [Status & Alerts for Claude Code](https://marketplace.visualstudio.com/items?itemName=kortescode.status-alerts) extension in VS Code (or from [Open VSX](https://open-vsx.org/extension/kortescode/status-alerts) for Cursor and VSCodium). When it offers to install the hooks, choose "I use the plugin".
 2. In Claude Code:
    ```
-   /plugin marketplace add your-github-user/status-alerts
-   /plugin install status-alerts@your-github-user
+   /plugin marketplace add kortescode/status-alerts
+   /plugin install status-alerts@kortescode
    ```
 3. Start a new Claude Code session.
 
@@ -23,4 +23,4 @@ If the extension already added the same hooks to your `~/.claude/settings.json`,
 
 ## Licence
 
-MIT. Independent project by Henri Hardillier, not affiliated with or endorsed by Anthropic. Source and documentation: https://github.com/your-github-user/status-alerts
+MIT. Independent project by Henri Hardillier, not affiliated with or endorsed by Anthropic. Source and documentation: https://github.com/kortescode/status-alerts
