@@ -2,7 +2,7 @@
 
 See what Claude Code is doing without switching windows. Status & Alerts adds a status dot to the VS Code window title, so you can read it from the Windows taskbar, the macOS Dock menu or any window switcher. It can also show a desktop notification or speak a short announcement when Claude finishes or needs you. You choose which alerts you want.
 
-![Windows taskbar: each VS Code window shows its Claude Code status before its title](https://raw.githubusercontent.com/kortescode/Claude-Code-Status-Alerts/main/docs/images/taskbar.png)
+![Each VS Code window shows its Claude Code status before its title in the Windows taskbar, with a desktop notification and a spoken alert](https://raw.githubusercontent.com/kortescode/Claude-Code-Status-Alerts/main/docs/images/taskbar.png)
 
 ```
 🔵 main.py - My Project - Visual Studio Code       Claude is working

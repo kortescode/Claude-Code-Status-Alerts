@@ -81,7 +81,7 @@ Release: bump `version` in `extension/package.json`, add a CHANGELOG entry, run 
 
 - [ ] One week of real use on Windows; fix what comes up
 - [x] `node scripts/set-identity.js --github kortescode --publisher kortescode`
-- [x] Screenshots in `docs/images/` (taskbar, notification, picker), linked from the READMEs with https URLs; logo in `docs/logo.svg`
+- [x] Screenshots in `docs/images/` (banner, taskbar, notification, picker), linked from the READMEs with https URLs; logo in `docs/logo.svg`
 - [x] GitHub repo public, tag v0.2.0, release with the .vsix; repo Website field set to the Marketplace page
 - [x] VS Code Marketplace: publisher created, .vsix uploaded from the publisher portal
 - [ ] Open VSX (Cursor, VSCodium): v0.2.0 uploaded, inactive until the `kortescode` namespace claim is approved (issue on EclipseFdn/open-vsx.org)

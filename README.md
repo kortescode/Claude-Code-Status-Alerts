@@ -2,7 +2,7 @@
 
 See what Claude Code is doing without switching windows. A status dot in the VS Code window title shows whether Claude is working, waiting for you or stopped on an error, and how many background agents and commands are still running. Because it lives in the window title, you can read it from the Windows taskbar, the macOS Dock menu or any window switcher. Desktop notifications and optional spoken announcements tell you when Claude finishes or needs you.
 
-![Windows taskbar: each VS Code window shows its Claude Code status before its title](https://raw.githubusercontent.com/kortescode/Claude-Code-Status-Alerts/main/docs/images/taskbar.png)
+![Status & Alerts for Claude Code: a status dot in each VS Code window title, desktop notifications and spoken alerts](https://raw.githubusercontent.com/kortescode/Claude-Code-Status-Alerts/main/docs/images/banner.png)
 
 ```
 🔵 main.py - My Project - Visual Studio Code       Claude is working
