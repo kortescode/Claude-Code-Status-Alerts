@@ -5,7 +5,22 @@
 import type { Announcement } from './state';
 
 export type Category = 'done' | 'permission' | 'question' | 'error';
-export type Language = 'en' | 'fr';
+
+/** Built-in message languages: the ten most spoken languages (Ethnologue 2025). */
+export const LANGUAGES = ['en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'id'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+/**
+ * Built-in language for a language tag such as a VS Code display language ("pt-br", "zh-cn")
+ * or a Windows voice culture ("fr-FR"). Undefined when no built-in language matches.
+ */
+export function languageOf(tag: string): Language | undefined {
+  let base = tag.trim().toLowerCase().split(/[-_]/)[0];
+  if (base === 'in') {
+    base = 'id'; // former code for Indonesian, still used by some systems
+  }
+  return (LANGUAGES as readonly string[]).includes(base) ? (base as Language) : undefined;
+}
 
 /** Announcement -> category used in the "announce" settings. */
 export const CATEGORY: Record<Announcement, Category> = {
@@ -30,17 +45,111 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
     billing: '{project}, billing problem.',
     error: '{project}, error.',
   },
+  zh: {
+    done: '{project} 已完成。',
+    doneAgents: '{project} 已完成，仍有代理在运行。',
+    permission: '{project} 需要您的授权。',
+    question: '{project} 有问题要问您。',
+    ratelimit: '{project}，已达到使用限制。',
+    auth: '{project}，身份验证出现问题。',
+    billing: '{project}，账单出现问题。',
+    error: '{project}，发生错误。',
+  },
+  hi: {
+    done: '{project}: काम पूरा हो गया।',
+    doneAgents: '{project}: काम पूरा हो गया, एजेंट अभी भी चल रहे हैं।',
+    permission: '{project}: आपकी अनुमति चाहिए।',
+    question: '{project}: आपके लिए एक प्रश्न है।',
+    ratelimit: '{project}: उपयोग सीमा पूरी हो गई।',
+    auth: '{project}: लॉगिन में समस्या।',
+    billing: '{project}: बिलिंग में समस्या।',
+    error: '{project}: त्रुटि।',
+  },
+  es: {
+    done: '{project} ha terminado.',
+    doneAgents: '{project} ha terminado, aún hay agentes en marcha.',
+    permission: '{project} necesita tu permiso.',
+    question: '{project} tiene una pregunta.',
+    ratelimit: '{project}, límite de uso alcanzado.',
+    auth: '{project}, problema de autenticación.',
+    billing: '{project}, problema de facturación.',
+    error: '{project}, error.',
+  },
+  ar: {
+    done: '{project}: اكتمل العمل.',
+    doneAgents: '{project}: اكتمل العمل، ولا يزال بعض الوكلاء يعملون.',
+    permission: '{project}: بانتظار إذنك.',
+    question: '{project}: هناك سؤال لك.',
+    ratelimit: '{project}: تم بلوغ حد الاستخدام.',
+    auth: '{project}: مشكلة في تسجيل الدخول.',
+    billing: '{project}: مشكلة في الفوترة.',
+    error: '{project}: حدث خطأ.',
+  },
   fr: {
     done: '{project} a terminé.',
     doneAgents: '{project} a terminé, des agents tournent encore.',
-    permission: '{project} attend ta permission.',
-    question: '{project} a une question.',
+    permission: '{project} attend votre permission.',
+    question: '{project} vous pose une question.',
     ratelimit: '{project}, limite atteinte.',
     auth: '{project}, problème de connexion.',
     billing: '{project}, problème de facturation.',
     error: '{project}, erreur.',
   },
+  bn: {
+    done: '{project}: কাজ শেষ হয়েছে।',
+    doneAgents: '{project}: কাজ শেষ হয়েছে, এজেন্টরা এখনও চলছে।',
+    permission: '{project}: আপনার অনুমতি প্রয়োজন।',
+    question: '{project}: আপনার জন্য একটি প্রশ্ন আছে।',
+    ratelimit: '{project}: ব্যবহারের সীমা পূর্ণ হয়েছে।',
+    auth: '{project}: লগইনে সমস্যা।',
+    billing: '{project}: বিলিংয়ে সমস্যা।',
+    error: '{project}: ত্রুটি।',
+  },
+  pt: {
+    done: '{project} terminou.',
+    doneAgents: '{project} terminou, ainda há agentes em execução.',
+    permission: '{project} precisa da sua permissão.',
+    question: '{project} tem uma pergunta.',
+    ratelimit: '{project}, limite de uso atingido.',
+    auth: '{project}, problema de autenticação.',
+    billing: '{project}, problema de pagamento.',
+    error: '{project}, erro.',
+  },
+  ru: {
+    done: '{project}: готово.',
+    doneAgents: '{project}: готово, агенты ещё работают.',
+    permission: '{project}: нужно ваше разрешение.',
+    question: '{project}: есть вопрос к вам.',
+    ratelimit: '{project}: достигнут лимит использования.',
+    auth: '{project}: ошибка входа.',
+    billing: '{project}: проблема с оплатой.',
+    error: '{project}: ошибка.',
+  },
+  id: {
+    done: '{project} sudah selesai.',
+    doneAgents: '{project} sudah selesai, agen masih berjalan.',
+    permission: '{project} memerlukan izin Anda.',
+    question: '{project} memiliki pertanyaan.',
+    ratelimit: '{project}, batas penggunaan tercapai.',
+    auth: '{project}, masalah autentikasi.',
+    billing: '{project}, masalah tagihan.',
+    error: '{project}, terjadi kesalahan.',
+  },
 };
+
+/** The message in every built-in language, for the voice to pick the one matching its language. */
+export function allMessages(
+  a: Announcement,
+  project: string,
+  count: number,
+  overrides: Record<string, string> = {},
+): Record<Language, string> {
+  const out = {} as Record<Language, string>;
+  for (const lang of LANGUAGES) {
+    out[lang] = message(a, lang, project, count, overrides);
+  }
+  return out;
+}
 
 export function message(
   a: Announcement,

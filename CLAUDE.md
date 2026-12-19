@@ -17,7 +17,7 @@ VS Code extension (extension/)
    events.ts     watches the folder, claims files by rename (one window per event), routes by cwd -> workspace folder
    state.ts      pure state machine per session: idle | working | agents(N) | attention | error
    extension.ts  combines sessions per window, sets the ${claudeCodeStatus} title variable, status bar, alerts
-   alerts.ts     pure: which channel alerts for an announcement (filters), message templates (en, fr)
+   alerts.ts     pure: which channel alerts for an announcement (filters), message templates in 10 languages
    notify.ts     desktop notifications (Windows toast via PowerShell + WinRT, osascript, notify-send)
    voice.ts      speech (Windows modern voices via WinRT, SAPI fallback; say; spd-say/espeak)
    installer.ts  adds/removes/updates our hooks in ~/.claude/settings.json (backup first, atomic write, only entries containing HOOK_MARKER)
@@ -62,7 +62,7 @@ Release: bump `version` in `extension/package.json`, add a CHANGELOG entry, run 
 ## Conventions
 
 - TypeScript strict, no runtime dependencies. Keep pure logic in `state.ts` and `alerts.ts` and cover it in `src/test/state.test.ts`.
-- User-facing text in English (British spelling), built-in spoken/notification messages in English and French. No em dashes in docs.
+- User-facing text in English (British spelling). Built-in spoken/notification messages in the ten most spoken languages (`LANGUAGES` in alerts.ts: en, zh, hi, es, ar, fr, bn, pt, ru, id); French uses "vous". No em dashes in docs.
 - Never print or log hook payload content beyond the event kind and session id prefix.
 
 ## Not yet verified on a real machine
@@ -72,6 +72,8 @@ Release: bump `version` in `extension/package.json`, add a CHANGELOG entry, run 
 - `Notification` hooks in the Claude Code VS Code extension (a bug report said they did not fire there in May 2026).
 - `configurationDefaults` for `window.title` taking effect.
 - macOS and Linux notifications and voice.
+- Built-in messages other than English and French: not yet reviewed by native speakers.
+- Voices in languages other than English and French (picking a voice by language on each OS).
 - Remote windows (SSH, WSL, dev containers): the extension runs on the remote host there.
 
 ## Publishing checklist

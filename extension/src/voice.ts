@@ -8,13 +8,16 @@
 
 import { spawn } from 'child_process';
 import * as fs from 'fs';
+import { Language, languageOf } from './alerts';
 
 export interface SpeakRequest {
-  /** English and French versions of the message. */
-  textEn: string;
-  textFr: string;
-  /** 'auto' follows the voice language on Windows and the VS Code language elsewhere. */
-  language: 'auto' | 'en' | 'fr';
+  /** The message in every built-in language. */
+  texts: Record<Language, string>;
+  /**
+   * 'auto' follows the voice language on Windows and the VS Code language elsewhere.
+   * A fixed language also picks a voice of that language when no voice name is set.
+   */
+  language: 'auto' | Language;
   /** VS Code display language, used by 'auto' on macOS and Linux. */
   uiLanguage: string;
   /** Voice name or part of it; empty = system default voice. */
@@ -27,10 +30,22 @@ export interface SpeakRequest {
   isError: boolean;
 }
 
-const WINDOWS_SCRIPT = String.raw`
+/** Exported for the syntax check in the tests. */
+export const WINDOWS_SCRIPT = String.raw`
 $ErrorActionPreference = 'SilentlyContinue'
-$en = $env:STATUS_ALERTS_TEXT_EN; $fr = $env:STATUS_ALERTS_TEXT_FR
+$texts = $env:STATUS_ALERTS_TEXTS | ConvertFrom-Json
 $lang = $env:STATUS_ALERTS_LANG; $voiceName = $env:STATUS_ALERTS_VOICE
+# Message for a voice culture such as fr-FR: the fixed language, else the voice's, else English
+function Get-AlertText($culture) {
+  $code = $lang
+  if ($code -eq 'auto') {
+    $code = ([string]$culture -split '-')[0].ToLower()
+    if ($code -eq 'in') { $code = 'id' }
+  }
+  $t = $texts.$code
+  if (-not $t) { $t = $texts.en }
+  return $t
+}
 $rate = [double]$env:STATUS_ALERTS_RATE; $vol = [double]$env:STATUS_ALERTS_VOLUME
 $chime = $env:STATUS_ALERTS_CHIME -eq '1'; $isErr = $env:STATUS_ALERTS_ERROR -eq '1'
 
@@ -48,10 +63,10 @@ try {
     $null = [Windows.Media.SpeechSynthesis.SpeechSynthesizer, Windows.Media.SpeechSynthesis, ContentType = WindowsRuntime]
     $voice = $null
     if ($voiceName) { $voice = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Where-Object { $_.DisplayName -like "*$voiceName*" } | Select-Object -First 1 }
+    if (-not $voice -and $lang -ne 'auto') { $voice = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Where-Object { $_.Language -like "$lang*" } | Select-Object -First 1 }
     if (-not $voice) { $voice = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::DefaultVoice }
     if ($voice) {
-      $text = $en
-      if ($lang -eq 'fr' -or ($lang -eq 'auto' -and $voice.Language -like 'fr*')) { $text = $fr }
+      $text = Get-AlertText $voice.Language
       $ws = New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer
       $ws.Voice = $voice
       try {
@@ -77,10 +92,9 @@ try {
     $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
     $v = $null
     if ($voiceName) { $v = $synth.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Name -like "*$voiceName*" } | Select-Object -First 1 }
-    if (-not $v -and $lang -ne 'en') { $v = $synth.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -like 'fr*' } | Select-Object -First 1 }
+    if (-not $v -and $lang -ne 'auto') { $v = $synth.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -like "$lang*" } | Select-Object -First 1 }
     if ($v) { $synth.SelectVoice($v.VoiceInfo.Name) }
-    $text = $en
-    if ($lang -eq 'fr' -or ($lang -eq 'auto' -and $synth.Voice.Culture.Name -like 'fr*')) { $text = $fr }
+    $text = Get-AlertText $synth.Voice.Culture.Name
     $synth.Rate = [int][Math]::Max(-10, [Math]::Min(10, [Math]::Round(($rate - 1) * 10)))
     $synth.Volume = [int][Math]::Max(0, [Math]::Min(100, $vol))
     $synth.Speak($text)
@@ -105,17 +119,20 @@ function run(cmd: string, args: string[], env?: NodeJS.ProcessEnv): Promise<numb
   });
 }
 
+/** Language spoken on macOS and Linux: the fixed language, else the VS Code language, else English. */
+function spokenLanguage(r: SpeakRequest): Language {
+  return r.language === 'auto' ? (languageOf(r.uiLanguage) ?? 'en') : r.language;
+}
+
 function pickText(r: SpeakRequest): string {
-  const lang = r.language === 'auto' ? (r.uiLanguage.toLowerCase().startsWith('fr') ? 'fr' : 'en') : r.language;
-  return lang === 'fr' ? r.textFr : r.textEn;
+  return r.texts[spokenLanguage(r)] ?? r.texts.en;
 }
 
 async function speakWindows(r: SpeakRequest): Promise<void> {
   const encoded = Buffer.from(WINDOWS_SCRIPT, 'utf16le').toString('base64');
   const env = {
     ...process.env,
-    STATUS_ALERTS_TEXT_EN: r.textEn,
-    STATUS_ALERTS_TEXT_FR: r.textFr,
+    STATUS_ALERTS_TEXTS: JSON.stringify(r.texts),
     STATUS_ALERTS_LANG: r.language,
     STATUS_ALERTS_VOICE: r.voiceName,
     STATUS_ALERTS_RATE: String(r.rate),
@@ -153,7 +170,8 @@ async function speakLinux(r: SpeakRequest): Promise<void> {
   const text = pickText(r);
   const rate = Math.max(-100, Math.min(100, Math.round((r.rate - 1) * 100)));
   const volume = Math.max(-100, Math.min(100, Math.round(r.volume * 2 - 100)));
-  const spdArgs = ['-w', '-r', String(rate), '-i', String(volume)];
+  const lang = spokenLanguage(r);
+  const spdArgs = ['-w', '-r', String(rate), '-i', String(volume), '-l', lang];
   if (r.voiceName) {
     spdArgs.push('-y', r.voiceName);
   }
@@ -161,9 +179,8 @@ async function speakLinux(r: SpeakRequest): Promise<void> {
   const code = await run('spd-say', [...spdArgs, '--', text]);
   if (code !== 0) {
     const espeakArgs = ['-s', String(Math.round(175 * r.rate)), '-a', String(Math.round(r.volume * 2))];
-    if (r.voiceName) {
-      espeakArgs.push('-v', r.voiceName);
-    }
+    // Without a voice name, use the voice of the language (espeak names Mandarin "cmn")
+    espeakArgs.push('-v', r.voiceName || (lang === 'zh' ? 'cmn' : lang));
     await run('espeak', [...espeakArgs, '--', text]);
   }
 }

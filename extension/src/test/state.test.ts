@@ -3,11 +3,12 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { AlertSettings, decideAlert, inQuietHours, message } from '../alerts';
+import { AlertSettings, allMessages, decideAlert, inQuietHours, languageOf, LANGUAGES, message, MESSAGES } from '../alerts';
 import { isInside, parsePayload } from '../events';
 import { spawnSync } from 'child_process';
 import { escapeMarkup, escapeXml, folderUri, toastTag, toastXml } from '../notify';
 import { EventKind, hookCommand } from '../hooks';
+import { WINDOWS_SCRIPT } from '../voice';
 import { combine, countAgents, newSession, Session, step } from '../state';
 
 const TYPES = ['subagent', 'teammate', 'workflow'];
@@ -348,9 +349,45 @@ test('quiet hours across midnight and same-day ranges', () => {
 
 test('messages: built-in, French, custom with placeholders', () => {
   assert.strictEqual(message('done', 'en', 'Capy Planet', 0), 'Capy Planet is done.');
-  assert.strictEqual(message('permission', 'fr', 'Capy Planet', 0), 'Capy Planet attend ta permission.');
+  assert.strictEqual(message('permission', 'fr', 'Capy Planet', 0), 'Capy Planet attend votre permission.');
   assert.strictEqual(message('doneAgents', 'fr', 'Musicae', 2, { doneAgents: '{project}: {count} agents' }), 'Musicae: 2 agents');
   assert.strictEqual(message('done', 'en', "Price$$ $& $'", 0), "Price$$ $& $' is done.");
+});
+
+test('ten built-in languages, each with every message and the project name', () => {
+  assert.strictEqual(LANGUAGES.length, 10);
+  const keys = Object.keys(MESSAGES.en).sort();
+  for (const lang of LANGUAGES) {
+    assert.deepStrictEqual(Object.keys(MESSAGES[lang]).sort(), keys, lang);
+    for (const text of Object.values(MESSAGES[lang])) {
+      assert.ok(text.includes('{project}'), `${lang}: ${text}`);
+    }
+  }
+  const all = allMessages('permission', 'Capy', 0, {});
+  assert.strictEqual(all.es, 'Capy necesita tu permiso.');
+  assert.strictEqual(allMessages('done', 'Capy', 0, { done: '{project} ok' }).zh, 'Capy ok');
+});
+
+test('language tags map to built-in languages', () => {
+  assert.strictEqual(languageOf('pt-br'), 'pt');
+  assert.strictEqual(languageOf('zh-CN'), 'zh');
+  assert.strictEqual(languageOf('fr-FR'), 'fr');
+  assert.strictEqual(languageOf('in-ID'), 'id');
+  assert.strictEqual(languageOf('de'), undefined);
+  assert.strictEqual(languageOf(''), undefined);
+});
+
+test('Windows speech script has no PowerShell syntax error', () => {
+  if (process.platform !== 'win32') {
+    console.log('       (skipped: Windows only)');
+    return;
+  }
+  const r = spawnSync(
+    'powershell.exe',
+    ['-NoProfile', '-NonInteractive', '-Command', '$e = $null; $null = [System.Management.Automation.Language.Parser]::ParseInput($env:SA_SCRIPT, [ref]$null, [ref]$e); $e.Count'],
+    { env: { ...process.env, SA_SCRIPT: WINDOWS_SCRIPT }, encoding: 'utf8' },
+  );
+  assert.strictEqual(r.stdout.trim(), '0', r.stdout + r.stderr);
 });
 
 console.log('notifications');

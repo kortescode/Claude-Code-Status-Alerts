@@ -18,7 +18,7 @@ main.py - Capy Planet - Visual Studio Code          Nothing running
 - **Background agent count** that goes down as agents finish, including agents started by other agents.
 - **Status bar item** with the same information.
 - **Desktop notifications** from your operating system. On Windows, clicking one brings back the VS Code window of that project.
-- **Spoken announcements** (off by default), such as "Capy Planet is done", in English or French.
+- **Spoken announcements** (off by default), such as "Capy Planet is done", with built-in messages in ten languages.
 - **Quiet when you are looking**: no notification or voice while the window is focused, plus optional quiet hours.
 - **Local only**: no network access, no telemetry, nothing written to your projects.
 

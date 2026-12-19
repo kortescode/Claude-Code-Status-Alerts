@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { AlertSettings, CATEGORY, decideAlert, Language, message } from './alerts';
+import { AlertSettings, allMessages, CATEGORY, decideAlert, Language, languageOf, LANGUAGES, message } from './alerts';
 import { EventWatcher, HookEvent, isInside } from './events';
 import { gitBashFound, hookStatus, installHooks, uninstallHooks } from './installer';
 import { notify } from './notify';
@@ -109,12 +109,16 @@ function alertSettings(): AlertSettings {
   };
 }
 
-function uiLanguage(): Language {
+/** The "language" setting: a built-in language, or 'auto'. */
+function languageSetting(): 'auto' | Language {
   const setting = cfg().get<string>('language', 'auto');
-  if (setting === 'en' || setting === 'fr') {
-    return setting;
-  }
-  return vscode.env.language.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+  return (LANGUAGES as readonly string[]).includes(setting) ? (setting as Language) : 'auto';
+}
+
+/** Language of the notifications: the setting, else the VS Code display language, else English. */
+function uiLanguage(): Language {
+  const setting = languageSetting();
+  return setting !== 'auto' ? setting : (languageOf(vscode.env.language) ?? 'en');
 }
 
 /** Gives the alerts for an announcement. `force` skips every filter (test command). */
@@ -145,7 +149,6 @@ function alert(a: Announcement, sessionId: string, count: number, turnSeconds?: 
 
   const project = projectName();
   const overrides = c.get<Record<string, string>>('messages', {});
-  const languageSetting = c.get<string>('language', 'auto');
   const isError = CATEGORY[a] === 'error';
 
   if (decision.notification) {
@@ -169,9 +172,8 @@ function alert(a: Announcement, sessionId: string, count: number, turnSeconds?: 
   if (decision.voice) {
     log(`Voice: ${a}`);
     void speak({
-      textEn: message(a, 'en', project, count, overrides),
-      textFr: message(a, 'fr', project, count, overrides),
-      language: languageSetting === 'en' || languageSetting === 'fr' ? languageSetting : 'auto',
+      texts: allMessages(a, project, count, overrides),
+      language: languageSetting(),
       uiLanguage: vscode.env.language,
       voiceName: c.get<string>('voice.voiceName', ''),
       rate: c.get<number>('voice.rate', 1),

@@ -323,15 +323,31 @@
           "enum": [
             "auto",
             "en",
-            "fr"
+            "zh",
+            "hi",
+            "es",
+            "ar",
+            "fr",
+            "bn",
+            "pt",
+            "ru",
+            "id"
           ],
           "enumDescriptions": [
-            "Notifications: VS Code language. Voice on Windows: the voice's language; elsewhere the VS Code language.",
+            "Notifications: VS Code display language. Voice on Windows: the voice's language; elsewhere the VS Code display language. English when the language is not built in.",
             "English",
-            "French"
+            "Chinese, Simplified (中文)",
+            "Hindi (हिन्दी)",
+            "Spanish (Español)",
+            "Arabic (العربية)",
+            "French (Français)",
+            "Bengali (বাংলা)",
+            "Portuguese (Português)",
+            "Russian (Русский)",
+            "Indonesian (Bahasa Indonesia)"
           ],
           "default": "auto",
-          "description": "Language of the built-in messages.",
+          "description": "Language of the built-in messages. A fixed language also picks a system voice of that language when no voice name is set.",
           "order": 35
         },
         "statusAlerts.projectName": {
@@ -342,7 +358,7 @@
         },
         "statusAlerts.messages": {
           "type": "object",
-          "markdownDescription": "Custom messages for notifications and voice, replacing the built-in English and French ones. Placeholders: `{project}`, `{count}` (background agents).",
+          "markdownDescription": "Custom messages for notifications and voice, replacing the built-in ones in every language. Placeholders: `{project}`, `{count}` (background agents).",
           "properties": {
             "done": {
               "type": "string"
