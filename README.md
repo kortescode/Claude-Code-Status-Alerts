@@ -78,6 +78,6 @@ Bug reports and pull requests are welcome in [issues](https://github.com/kortesc
 
 ## Privacy and licence
 
-Everything stays on your machine: see [PRIVACY.md](PRIVACY.md). MIT licence, see [LICENSE](LICENSE).
+Everything stays on your machine: see [PRIVACY.md](PRIVACY.md). Apache License 2.0, see [LICENSE](LICENSE).
 
 Status & Alerts for Claude Code is an independent project by Henri Hardillier. It is not affiliated with or endorsed by Anthropic.

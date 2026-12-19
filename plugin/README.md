@@ -23,4 +23,4 @@ If the extension already added the same hooks to your `~/.claude/settings.json`,
 
 ## Licence
 
-MIT. Independent project by Henri Hardillier, not affiliated with or endorsed by Anthropic. Source and documentation: https://github.com/kortescode/Claude-Code-Status-Alerts
+Apache License 2.0. Independent project by Henri Hardillier, not affiliated with or endorsed by Anthropic. Source and documentation: https://github.com/kortescode/Claude-Code-Status-Alerts

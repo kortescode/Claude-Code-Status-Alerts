@@ -110,4 +110,4 @@ Everything stays on your machine. Event files are readable by you only, deleted 
 
 ## Licence
 
-MIT. Status & Alerts for Claude Code is an independent project by Henri Hardillier. It is not affiliated with or endorsed by Anthropic.
+Apache License 2.0. Status & Alerts for Claude Code is an independent project by Henri Hardillier. It is not affiliated with or endorsed by Anthropic.

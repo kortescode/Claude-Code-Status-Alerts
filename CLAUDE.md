@@ -1,6 +1,6 @@
 # Status & Alerts for Claude Code
 
-Shows what Claude Code is doing, outside the Claude Code panel: a status dot in the VS Code window title (visible from the Windows taskbar, macOS Dock menu, window switchers), the number of background agents still running, a status bar item, desktop notifications and optional spoken announcements. Author: Henri Hardillier. Licence: MIT.
+Shows what Claude Code is doing, outside the Claude Code panel: a status dot in the VS Code window title (visible from the Windows taskbar, macOS Dock menu, window switchers), the number of background agents still running, a status bar item, desktop notifications and optional spoken announcements. Author: Henri Hardillier. Licence: Apache 2.0.
 
 ## Architecture
 

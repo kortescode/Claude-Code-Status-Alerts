@@ -7,7 +7,7 @@
   },
   "homepage": "https://github.com/kortescode/Claude-Code-Status-Alerts",
   "repository": "https://github.com/kortescode/Claude-Code-Status-Alerts",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": [
     "vscode",
     "status",
