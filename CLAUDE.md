@@ -85,5 +85,5 @@ Release: bump `version` in `extension/package.json`, add a `## X.Y.Z` CHANGELOG 
 - [x] GitHub repo public, tag v0.2.0, release with the .vsix; repo Website field set to the Marketplace page
 - [x] VS Code Marketplace: publisher created, .vsix uploaded from the publisher portal
 - [x] Open VSX (Cursor, VSCodium): `kortescode` namespace claim approved, extension public
-- [ ] Automatic releases: register the trusted publisher on Open VSX and a Trusted Publishing policy on the VS Code Marketplace (`kortescode` / `Claude-Code-Status-Alerts` / `release.yml`, no environment)
+- [x] Automatic releases: trusted publisher on Open VSX and Trusted Publishing policy on the VS Code Marketplace (`kortescode` / `Claude-Code-Status-Alerts` / `release.yml`, no environment); first run published 0.2.1 to Open VSX
 - Claude Code plugin directory: not possible. Its validator (December 2026) accepts hooks, of any type, and scripts only from Verified organizations, and the plugin is only hooks. Users install the hooks from the extension, or from our own marketplace (`/plugin marketplace add kortescode/Claude-Code-Status-Alerts`).
