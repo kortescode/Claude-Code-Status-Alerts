@@ -207,7 +207,7 @@ function handle(e: HookEvent): void {
   }
   render();
   if (res.announce) {
-    alert(res.announce, id, s.agents, res.turnSeconds);
+    alert(res.announce, id, res.count ?? s.agents, res.turnSeconds);
   }
 }
 

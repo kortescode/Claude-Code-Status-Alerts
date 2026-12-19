@@ -362,12 +362,15 @@
         },
         "statusAlerts.messages": {
           "type": "object",
-          "markdownDescription": "Custom messages for notifications and voice, replacing the built-in ones in every language. Placeholders: `{project}`, `{count}` (background agents).",
+          "markdownDescription": "Custom messages for notifications and voice, replacing the built-in ones in every language. Placeholders: `{project}`, `{count}` (background agents, or background tasks for `doneTasks`).",
           "properties": {
             "done": {
               "type": "string"
             },
             "doneAgents": {
+              "type": "string"
+            },
+            "doneTasks": {
               "type": "string"
             },
             "permission": {
@@ -403,7 +406,7 @@
             "teammate",
             "workflow"
           ],
-          "markdownDescription": "Background task types counted as agents. Add `shell` or `monitor` to count background commands too (a dev server would then keep the count up).",
+          "markdownDescription": "Background task types counted as agents: they keep the dot and the count on. Other background tasks (commands, monitors) are only mentioned in the \"done\" alert. Add `shell` or `monitor` here to count them too (a dev server would then keep the count up).",
           "order": 40
         },
         "statusAlerts.staleMinutes": {

@@ -30,6 +30,7 @@ export interface Session {
 export type Announcement =
   | 'done'
   | 'doneAgents'
+  | 'doneTasks'
   | 'permission'
   | 'question'
   | 'ratelimit'
@@ -42,6 +43,8 @@ export interface StepResult {
   announce?: Announcement;
   /** Duration of the turn that just ended, in seconds (for "done"). */
   turnSeconds?: number;
+  /** Number for the {count} placeholder when it is not the agent count (background tasks for "doneTasks"). */
+  count?: number;
   /** True when the session must be forgotten. */
   ended?: boolean;
 }
@@ -59,20 +62,36 @@ const FINISHED = new Set([
   'canceled',
 ]);
 
-/** Counts background agents still running in a Stop / SubagentStop payload. */
-export function countAgents(payload: unknown, agentTypes: string[]): number {
+/** Types of the background tasks still running in a Stop / SubagentStop payload. */
+function runningTaskTypes(payload: unknown): string[] {
   const tasks = (payload as { background_tasks?: unknown })?.background_tasks;
   if (!Array.isArray(tasks)) {
-    return 0;
+    return [];
   }
-  return tasks.filter((t) => {
+  const types: string[] = [];
+  for (const t of tasks) {
     if (!t || typeof t !== 'object') {
-      return false;
+      continue;
     }
-    const type = String((t as { type?: unknown }).type ?? '');
     const status = String((t as { status?: unknown }).status ?? '').toLowerCase();
-    return agentTypes.includes(type) && !FINISHED.has(status);
-  }).length;
+    if (!FINISHED.has(status)) {
+      types.push(String((t as { type?: unknown }).type ?? ''));
+    }
+  }
+  return types;
+}
+
+/** Counts background agents still running in a Stop / SubagentStop payload. */
+export function countAgents(payload: unknown, agentTypes: string[]): number {
+  return runningTaskTypes(payload).filter((type) => agentTypes.includes(type)).length;
+}
+
+/**
+ * Counts the other background tasks still running (background commands, monitors...).
+ * They are announced at the end of a turn but do not keep the dot on: a dev server can run all day.
+ */
+export function countOtherTasks(payload: unknown, agentTypes: string[]): number {
+  return runningTaskTypes(payload).filter((type) => !agentTypes.includes(type)).length;
 }
 
 export function newSession(id: string, now: number): Session {
@@ -155,7 +174,13 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
       const n = countAgents(payload, agentTypes);
       afterTurn(n);
       const sec = endTurn();
-      return { announce: n > 0 ? 'doneAgents' : 'done', turnSeconds: sec };
+      if (n > 0) {
+        return { announce: 'doneAgents', turnSeconds: sec };
+      }
+      const others = countOtherTasks(payload, agentTypes);
+      return others > 0
+        ? { announce: 'doneTasks', turnSeconds: sec, count: others }
+        : { announce: 'done', turnSeconds: sec };
     }
 
     case 'interrupt':

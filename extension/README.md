@@ -15,7 +15,7 @@ main.py - Capy Planet - Visual Studio Code          Nothing running
 ## Features
 
 - **Window title status**, per window, through a `${claudeCodeStatus}` title variable. Nothing is written to your projects.
-- **Background agent count**: the number goes down as agents finish, including agents launched by other agents.
+- **Background agent count**: the number goes down as agents finish, including agents launched by other agents. Background commands (a dev server, a long wait) do not keep the dot on, but the "done" alert says they are still running.
 - **Permission tracking**: when Claude or a background agent asks for a permission, the dot turns orange, then goes back to blue once you answer.
 - **Status bar item** with the same information. Click it to choose your alerts.
 - **Desktop notifications** from your operating system. On Windows, clicking one brings back the VS Code window of that project, and a new notification replaces the previous one instead of piling up.
@@ -70,7 +70,7 @@ If you set your own `window.title`, the extension offers to add `${claudeCodeSta
 | `statusAlerts.language` | `auto` | `auto` (VS Code language, or the voice's language on Windows), or `en`, `zh`, `hi`, `es`, `ar`, `fr`, `bn`, `pt`, `ru`, `id`, `de`, `ja` |
 | `statusAlerts.projectName` | workspace name | Name used in alerts |
 | `statusAlerts.messages` | built in | Your own messages, with `{project}` and `{count}` |
-| `statusAlerts.agents.types` | subagent, teammate, workflow | Background task types counted as agents |
+| `statusAlerts.agents.types` | subagent, teammate, workflow | Background task types counted as agents; other tasks (commands, monitors) are only mentioned in the "done" alert |
 | `statusAlerts.staleMinutes` | `120` | Forget a session after this long without any event |
 
 ## Commands

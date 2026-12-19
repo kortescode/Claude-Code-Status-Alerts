@@ -127,6 +127,19 @@ test('interrupt with agents running', () =>
     ['interrupt', tasks(agent()), 'agents(1)'],
   ]));
 
+test('background commands are announced but do not keep the dot on', () => {
+  const s = newSession('x', 0);
+  step(s, 'prompt', undefined, 1000, TYPES);
+  const r = step(s, 'stop', tasks(agent('running', 'shell'), agent('running', 'shell'), agent('completed', 'monitor')), 2000, TYPES);
+  assert.strictEqual(show(s), 'idle');
+  assert.strictEqual(r.announce, 'doneTasks');
+  assert.strictEqual(r.count, 2);
+  step(s, 'prompt', undefined, 3000, TYPES);
+  const r2 = step(s, 'stop', tasks(agent(), agent('running', 'shell')), 4000, TYPES);
+  assert.strictEqual(show(s), 'agents(1)');
+  assert.strictEqual(r2.announce, 'doneAgents'); // agents take precedence
+});
+
 test('stop reports turn duration and announcement', () => {
   const s = newSession('x', 0);
   step(s, 'prompt', undefined, 1000, TYPES);

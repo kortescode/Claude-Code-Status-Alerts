@@ -26,6 +26,7 @@ export function languageOf(tag: string): Language | undefined {
 export const CATEGORY: Record<Announcement, Category> = {
   done: 'done',
   doneAgents: 'done',
+  doneTasks: 'done',
   permission: 'permission',
   question: 'question',
   ratelimit: 'error',
@@ -38,6 +39,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   en: {
     done: '{project} is done.',
     doneAgents: '{project} is done, agents still running.',
+    doneTasks: '{project} is done, background tasks still running.',
     permission: '{project} needs your permission.',
     question: '{project} has a question.',
     ratelimit: '{project}, rate limit reached.',
@@ -48,6 +50,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   zh: {
     done: '{project} 已完成。',
     doneAgents: '{project} 已完成，仍有代理在运行。',
+    doneTasks: '{project} 已完成，后台任务仍在运行。',
     permission: '{project} 需要您的授权。',
     question: '{project} 有问题要问您。',
     ratelimit: '{project}，已达到使用限制。',
@@ -58,6 +61,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   hi: {
     done: '{project}: काम पूरा हो गया।',
     doneAgents: '{project}: काम पूरा हो गया, एजेंट अभी भी चल रहे हैं।',
+    doneTasks: '{project}: काम पूरा हो गया, बैकग्राउंड कार्य अभी भी चल रहे हैं।',
     permission: '{project}: आपकी अनुमति चाहिए।',
     question: '{project}: आपके लिए एक प्रश्न है।',
     ratelimit: '{project}: उपयोग सीमा पूरी हो गई।',
@@ -68,6 +72,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   es: {
     done: '{project} ha terminado.',
     doneAgents: '{project} ha terminado, aún hay agentes en marcha.',
+    doneTasks: '{project} ha terminado, aún hay tareas en segundo plano.',
     permission: '{project} necesita tu permiso.',
     question: '{project} tiene una pregunta.',
     ratelimit: '{project}, límite de uso alcanzado.',
@@ -78,6 +83,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   ar: {
     done: '{project}: اكتمل العمل.',
     doneAgents: '{project}: اكتمل العمل، ولا يزال بعض الوكلاء يعملون.',
+    doneTasks: '{project}: اكتمل العمل، ولا تزال بعض المهام تعمل في الخلفية.',
     permission: '{project}: بانتظار إذنك.',
     question: '{project}: هناك سؤال لك.',
     ratelimit: '{project}: تم بلوغ حد الاستخدام.',
@@ -88,6 +94,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   fr: {
     done: '{project} a terminé.',
     doneAgents: '{project} a terminé, des agents tournent encore.',
+    doneTasks: '{project} a terminé, des tâches tournent encore en arrière-plan.',
     permission: '{project} attend votre permission.',
     question: '{project} vous pose une question.',
     ratelimit: '{project}, limite atteinte.',
@@ -98,6 +105,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   bn: {
     done: '{project}: কাজ শেষ হয়েছে।',
     doneAgents: '{project}: কাজ শেষ হয়েছে, এজেন্টরা এখনও চলছে।',
+    doneTasks: '{project}: কাজ শেষ হয়েছে, ব্যাকগ্রাউন্ডে কাজ এখনও চলছে।',
     permission: '{project}: আপনার অনুমতি প্রয়োজন।',
     question: '{project}: আপনার জন্য একটি প্রশ্ন আছে।',
     ratelimit: '{project}: ব্যবহারের সীমা পূর্ণ হয়েছে।',
@@ -108,6 +116,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   pt: {
     done: '{project} terminou.',
     doneAgents: '{project} terminou, ainda há agentes em execução.',
+    doneTasks: '{project} terminou, ainda há tarefas em segundo plano.',
     permission: '{project} precisa da sua permissão.',
     question: '{project} tem uma pergunta.',
     ratelimit: '{project}, limite de uso atingido.',
@@ -118,6 +127,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   ru: {
     done: '{project}: готово.',
     doneAgents: '{project}: готово, агенты ещё работают.',
+    doneTasks: '{project}: готово, фоновые задачи ещё выполняются.',
     permission: '{project}: нужно ваше разрешение.',
     question: '{project}: есть вопрос к вам.',
     ratelimit: '{project}: достигнут лимит использования.',
@@ -128,6 +138,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   id: {
     done: '{project} sudah selesai.',
     doneAgents: '{project} sudah selesai, agen masih berjalan.',
+    doneTasks: '{project} sudah selesai, tugas latar belakang masih berjalan.',
     permission: '{project} memerlukan izin Anda.',
     question: '{project} memiliki pertanyaan.',
     ratelimit: '{project}, batas penggunaan tercapai.',
@@ -138,6 +149,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   de: {
     done: '{project} ist fertig.',
     doneAgents: '{project} ist fertig, Agenten laufen noch.',
+    doneTasks: '{project} ist fertig, Hintergrundaufgaben laufen noch.',
     permission: '{project} braucht Ihre Erlaubnis.',
     question: '{project} hat eine Frage an Sie.',
     ratelimit: '{project}, Nutzungslimit erreicht.',
@@ -148,6 +160,7 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
   ja: {
     done: '{project} が完了しました。',
     doneAgents: '{project} が完了しました。エージェントはまだ実行中です。',
+    doneTasks: '{project} が完了しました。バックグラウンドのタスクはまだ実行中です。',
     permission: '{project} が許可を求めています。',
     question: '{project} から質問があります。',
     ratelimit: '{project}：利用上限に達しました。',
