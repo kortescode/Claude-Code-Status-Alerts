@@ -7,7 +7,7 @@ import { notify } from './notify';
 import { Announcement, combine, newSession, Session, step, StepResult } from './state';
 import { speak } from './voice';
 
-const TITLE_VARIABLE = 'statusAlerts';
+const TITLE_VARIABLE = 'claudeCodeStatus';
 const TITLE_CONTEXT_KEY = 'statusAlerts.title';
 const DEFAULT_TITLE = '${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}';
 
@@ -357,7 +357,7 @@ async function checkTitle(ctx: vscode.ExtensionContext, interactive: boolean): P
     return;
   }
   const pick = await vscode.window.showInformationMessage(
-    'Your window.title setting does not include the Claude status. Add ${statusAlerts} at the end?',
+    'Your window.title setting does not include the Claude status. Add ${claudeCodeStatus} at the end?',
     'Add',
     'Not now',
   );
@@ -399,7 +399,7 @@ export function activate(ctx: vscode.ExtensionContext): void {
   statusBar.command = 'statusAlerts.chooseAlerts';
   ctx.subscriptions.push(output, statusBar);
 
-  // ${statusAlerts} variable for window.title (VS Code 1.93+)
+  // ${claudeCodeStatus} variable for window.title (VS Code 1.93+)
   void vscode.commands.executeCommand('setContext', TITLE_CONTEXT_KEY, '');
   vscode.commands.executeCommand('registerWindowTitleVariable', TITLE_VARIABLE, TITLE_CONTEXT_KEY).then(undefined, (e) =>
     log(`registerWindowTitleVariable failed: ${String(e)}`),

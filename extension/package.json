@@ -38,7 +38,7 @@
   "main": "./out/extension.js",
   "contributes": {
     "configurationDefaults": {
-      "window.title": "${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}${statusAlerts}"
+      "window.title": "${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}${claudeCodeStatus}"
     },
     "commands": [
       {
@@ -108,7 +108,7 @@
         "statusAlerts.title.enabled": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Fill the `${statusAlerts}` window title variable. It is added to the default `#window.title#`; if you set your own title, add `${statusAlerts}` where you want the status.",
+          "markdownDescription": "Fill the `${claudeCodeStatus}` window title variable. It is added to the default `#window.title#`; if you set your own title, add `${claudeCodeStatus}` where you want the status.",
           "order": 1
         },
         "statusAlerts.title.symbols": {

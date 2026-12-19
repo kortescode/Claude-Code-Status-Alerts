@@ -12,7 +12,7 @@ Capy Planet - main.py - Visual Studio Code           Nothing running
 
 ## Features
 
-- **Window title status**, per window, through a `${statusAlerts}` title variable. Nothing is written to your projects.
+- **Window title status**, per window, through a `${claudeCodeStatus}` title variable. Nothing is written to your projects.
 - **Background agent count**: the number goes down as agents finish, including agents launched by other agents.
 - **Permission tracking**: when a background agent asks for a permission, the dot turns orange, then goes back to the agent count once you answer.
 - **Status bar item** with the same information.
@@ -33,7 +33,7 @@ Capy Planet - main.py - Visual Studio Code           Nothing running
 3. Choose your alerts when asked (window title dot, status bar and notifications are on by default, voice is off).
 4. Start a new Claude Code session in a folder open in VS Code.
 
-If you have your own `window.title`, the extension offers to add `${statusAlerts}` to it. You can also place it yourself, for example `"window.title": "${statusAlerts} ${rootName}"` to show the dot first.
+If you have your own `window.title`, the extension offers to add `${claudeCodeStatus}` to it. You can also place it yourself, for example `"window.title": "${claudeCodeStatus} ${rootName}"` to show the dot first.
 
 ## Requirements
 
@@ -47,7 +47,7 @@ If you have your own `window.title`, the extension offers to add `${statusAlerts
 
 | Setting | Default | Description |
 |---|---|---|
-| `statusAlerts.title.enabled` | `true` | Fill the `${statusAlerts}` title variable |
+| `statusAlerts.title.enabled` | `true` | Fill the `${claudeCodeStatus}` title variable |
 | `statusAlerts.title.symbols` | 🔵 🔵 🟠 🔴 | Symbol for working, agents, attention and error |
 | `statusAlerts.title.agentCount` | ` ({count})` | Text added while background agents run |
 | `statusAlerts.title.prefix` | a space | Text placed before the symbol |

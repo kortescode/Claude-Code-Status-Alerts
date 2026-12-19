@@ -9,4 +9,4 @@
 
 ## 0.1.0
 
-- First release: window title status (`${statusAlerts}`), background agent count, status bar item, spoken announcements on Windows, macOS and Linux, hook installer.
+- First release: window title status (`${claudeCodeStatus}`), background agent count, status bar item, spoken announcements on Windows, macOS and Linux, hook installer.

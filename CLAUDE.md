@@ -15,7 +15,7 @@ Claude Code hooks (plugin/ or installed by the extension into ~/.claude/settings
 VS Code extension (extension/)
    events.ts     watches the folder, claims files by rename (one window per event), routes by cwd -> workspace folder
    state.ts      pure state machine per session: idle | working | agents(N) | attention | error
-   extension.ts  combines sessions per window, sets the ${statusAlerts} title variable, status bar, alerts
+   extension.ts  combines sessions per window, sets the ${claudeCodeStatus} title variable, status bar, alerts
    alerts.ts     pure: which channel alerts for an announcement (filters), message templates (en, fr)
    notify.ts     desktop notifications (Windows toast via PowerShell + WinRT, osascript, notify-send)
    voice.ts      speech (Windows modern voices via WinRT, SAPI fallback; say; spd-say/espeak)
@@ -25,8 +25,8 @@ VS Code extension (extension/)
 
 Key facts this design relies on (verified in docs or VS Code source):
 
-- VS Code 1.93+ command `registerWindowTitleVariable(name, contextKey)`: the title template uses `${name}`, the value is the context key, per window. We register `statusAlerts` bound to context key `statusAlerts.title`.
-- `package.json` `configurationDefaults` appends `${statusAlerts}` to the default `window.title`. Users with their own title get a prompt to add it.
+- VS Code 1.93+ command `registerWindowTitleVariable(name, contextKey)`: the title template uses `${name}`, the value is the context key, per window. We register `claudeCodeStatus` bound to context key `statusAlerts.title`.
+- `package.json` `configurationDefaults` appends `${claudeCodeStatus}` to the default `window.title`. Users with their own title get a prompt to add it.
 - Claude Code `Stop` and `SubagentStop` inputs carry `background_tasks` (entries with `type` and `status`); we count types `subagent`, `teammate`, `workflow` whose status is not finished. `SubagentStop` fires for nested agents too; `SubagentStart` does not fire for background agents, so we never count starts.
 - `UserPromptSubmit` also fires when a background agent reports back, so the title goes back to "working" then idle by itself.
 - Notification matcher values used: `permission_prompt`, `elicitation_dialog`, `elicitation_url_dialog`, `agent_needs_input`. StopFailure matchers map to ratelimit / auth / billing / error.
