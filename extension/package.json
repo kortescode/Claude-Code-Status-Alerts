@@ -300,6 +300,13 @@
           "description": "Notifications and voice: stay silent while this VS Code window is focused (you can already see it).",
           "order": 31
         },
+        "statusAlerts.focusedIdleMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 0,
+          "markdownDescription": "With `#statusAlerts.skipWhenFocused#`: still alert in the focused window when you have not used it (keyboard or mouse) for this many minutes, for example when you stepped away. 0 to stay silent whenever the window is focused.",
+          "order": 32
+        },
         "statusAlerts.quietHours.from": {
           "type": [
             "number",

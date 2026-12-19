@@ -16,6 +16,8 @@ let statusBar: vscode.StatusBarItem;
 const sessions = new Map<string, Session>();
 /** Folder of each session, for notification clicks. */
 const sessionFolders = new Map<string, string>();
+/** Last time you used this window (VS Code reports inactivity after a few seconds without keyboard or mouse). */
+let lastActive = Date.now();
 /** Last time each announcement was given, per session. */
 const lastGiven = new Map<string, number>();
 
@@ -113,6 +115,7 @@ function alertSettings(): AlertSettings {
   return {
     minTurnSeconds: c.get<number>('minTurnSeconds', 30),
     skipWhenFocused: c.get<boolean>('skipWhenFocused', true),
+    focusedIdleMinutes: c.get<number>('focusedIdleMinutes', 5),
     quietFrom: c.get<number | null>('quietHours.from', null),
     quietTo: c.get<number | null>('quietHours.to', null),
     repeatSeconds: c.get<number>('repeatSeconds', 20),
@@ -147,6 +150,7 @@ function alert(a: Announcement, sessionId: string, count: number, turnSeconds?: 
         {
           turnSeconds,
           focused: vscode.window.state.focused,
+          idleSeconds: vscode.window.state.active ? 0 : (Date.now() - lastActive) / 1000,
           hour: new Date().getHours(),
           now: Date.now(),
           lastGiven: lastGiven.get(key),
@@ -492,6 +496,10 @@ export function activate(ctx: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('statusAlerts.openSettings', () =>
       vscode.commands.executeCommand('workbench.action.openSettings', 'statusAlerts'),
     ),
+    vscode.window.onDidChangeWindowState(() => {
+      // Fires when you start or stop using the window: either way, you were there just now
+      lastActive = Date.now();
+    }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('statusAlerts')) {
         render();

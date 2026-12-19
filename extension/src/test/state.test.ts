@@ -401,6 +401,11 @@ test('short turns, focus, quiet hours and repeats are filtered', () => {
   assert.strictEqual(decideAlert('doneAgents', { ...ctx, turnSeconds: 31 }, settings()).notification, true);
   assert.strictEqual(decideAlert('permission', { ...ctx, focused: true }, settings()).skipped, 'window focused');
   assert.strictEqual(decideAlert('permission', { ...ctx, focused: true }, settings({ skipWhenFocused: false })).notification, true);
+  // Focused but away from the keyboard for long enough: alert anyway
+  const away = { ...ctx, focused: true, idleSeconds: 600 };
+  assert.strictEqual(decideAlert('permission', away, settings({ focusedIdleMinutes: 5 })).notification, true);
+  assert.strictEqual(decideAlert('permission', { ...away, idleSeconds: 60 }, settings({ focusedIdleMinutes: 5 })).skipped, 'window focused');
+  assert.strictEqual(decideAlert('permission', away, settings({ focusedIdleMinutes: 0 })).skipped, 'window focused');
   assert.strictEqual(decideAlert('permission', { ...ctx, hour: 23 }, settings({ quietFrom: 22, quietTo: 8 })).skipped, 'quiet hours');
   assert.strictEqual(decideAlert('permission', { ...ctx, lastGiven: 95_000 }, settings()).skipped, 'repeated');
   assert.strictEqual(decideAlert('permission', { ...ctx, lastGiven: 50_000 }, settings()).notification, true);

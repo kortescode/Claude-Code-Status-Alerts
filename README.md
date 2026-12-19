@@ -20,7 +20,7 @@ See what Claude Code is doing without switching windows. A status dot in the VS 
 - **Status bar item** with the same information.
 - **Desktop notifications** from your operating system. On Windows, clicking one brings back the VS Code window of that project.
 - **Spoken announcements** (off by default), such as "Capy Planet is done", with built-in messages in twelve languages.
-- **Quiet when you are looking**: no notification or voice while the window is focused, plus optional quiet hours.
+- **Quiet when you are looking**: no notification or voice while the window is focused (unless you have been away from it for a while), plus optional quiet hours.
 - **Local only**: no network access, no telemetry, nothing written to your projects.
 
 ## Install

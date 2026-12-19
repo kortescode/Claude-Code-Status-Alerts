@@ -223,6 +223,8 @@ export function inQuietHours(hour: number, from: number | null | undefined, to: 
 export interface AlertSettings {
   minTurnSeconds: number;
   skipWhenFocused: boolean;
+  /** Alert even in the focused window after this many minutes without using it; 0 for never. */
+  focusedIdleMinutes?: number;
   quietFrom: number | null;
   quietTo: number | null;
   repeatSeconds: number;
@@ -235,6 +237,8 @@ export interface AlertContext {
   turnSeconds?: number;
   /** This VS Code window has the focus. */
   focused: boolean;
+  /** Seconds since you last used this window (keyboard or mouse). */
+  idleSeconds?: number;
   hour: number;
   now: number;
   /** When the same announcement was last given for this session (ms), if ever. */
@@ -260,7 +264,10 @@ export function decideAlert(a: Announcement, ctx: AlertContext, s: AlertSettings
     return none('short turn');
   }
   if (s.skipWhenFocused && ctx.focused) {
-    return none('window focused');
+    const away = !!s.focusedIdleMinutes && (ctx.idleSeconds ?? 0) >= s.focusedIdleMinutes * 60;
+    if (!away) {
+      return none('window focused');
+    }
   }
   if (inQuietHours(ctx.hour, s.quietFrom, s.quietTo)) {
     return none('quiet hours');

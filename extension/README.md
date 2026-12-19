@@ -22,7 +22,7 @@ See what Claude Code is doing without switching windows. Status & Alerts adds a 
 - **Status bar item** with the same information. Click it to choose your alerts.
 - **Desktop notifications** from your operating system. On Windows, clicking one brings back the VS Code window of that project, and a new notification replaces the previous one instead of piling up.
 - **Spoken announcements** (off by default) with the project name: "Capy Planet is done", "Capy Planet needs your permission". Built-in messages in twelve languages: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Indonesian, German and Japanese.
-- **Quiet when you are looking**: no notification or voice while the window is focused, no "done" alert for short turns, and optional quiet hours.
+- **Quiet when you are looking**: no notification or voice while the window is focused (unless you have not touched it for 5 minutes), no "done" alert for short turns, and optional quiet hours.
 - **Pick your alerts**: window title dot, status bar, notification and voice can each be switched on or off from `Status & Alerts for Claude Code: Choose alerts`.
 - **Fully configurable**: symbols, count format, which events alert on each channel, voice, language, speed, volume, custom messages.
 
@@ -68,6 +68,7 @@ The dot is placed at the start of the title, so it stays visible when the taskba
 | `statusAlerts.voice.rate` / `volume` | `1` / `100` | Speed and volume |
 | `statusAlerts.minTurnSeconds` | `30` | Skip "done" alerts for shorter turns |
 | `statusAlerts.skipWhenFocused` | `true` | No notification or voice while this window is focused |
+| `statusAlerts.focusedIdleMinutes` | `5` | Still alert in the focused window after this many minutes without using it (you stepped away); `0` for never |
 | `statusAlerts.quietHours.from` / `to` | none | Hours without notification or voice, for example 23 to 8 |
 | `statusAlerts.repeatSeconds` | `20` | Do not repeat the same alert for a session within this time |
 | `statusAlerts.language` | `auto` | `auto` (VS Code language, or the voice's language on Windows), or `en`, `zh`, `hi`, `es`, `ar`, `fr`, `bn`, `pt`, `ru`, `id`, `de`, `ja` |
