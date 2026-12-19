@@ -36,9 +36,9 @@ const files = [
   'extension/src/test/state.test.ts',
 ];
 const pairs = [
-  [`github.com/${current.github}/status-alerts`, `github.com/${next.github}/status-alerts`],
-  [`marketplace add ${current.github}/status-alerts`, `marketplace add ${next.github}/status-alerts`],
-  [`githubusercontent.com/${current.github}/status-alerts`, `githubusercontent.com/${next.github}/status-alerts`],
+  [`github.com/${current.github}/Claude-Code-Status-Alerts`, `github.com/${next.github}/Claude-Code-Status-Alerts`],
+  [`marketplace add ${current.github}/Claude-Code-Status-Alerts`, `marketplace add ${next.github}/Claude-Code-Status-Alerts`],
+  [`githubusercontent.com/${current.github}/Claude-Code-Status-Alerts`, `githubusercontent.com/${next.github}/Claude-Code-Status-Alerts`],
   [`status-alerts@${current.github.toLowerCase()}`, `status-alerts@${next.github.toLowerCase()}`],
   [`itemName=${current.publisher}.claude-code-status-alerts`, `itemName=${next.publisher}.claude-code-status-alerts`],
   [`open-vsx.org/extension/${current.publisher}/claude-code-status-alerts`, `open-vsx.org/extension/${next.publisher}/claude-code-status-alerts`],

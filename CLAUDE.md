@@ -38,7 +38,7 @@ Key facts this design relies on (verified in docs or VS Code source):
 ## Decisions
 
 - One public monorepo: extension, plugin and marketplace together, so the hooks are generated from one source.
-- Published under Henri Hardillier's own name. Product name "Status & Alerts for Claude Code": descriptive on purpose (title dot, status bar, notifications, voice), ids: extension `kortescode.claude-code-status-alerts`, plugin `status-alerts`, GitHub repo `kortescode/status-alerts`.
+- Published under Henri Hardillier's own name. Product name "Status & Alerts for Claude Code": descriptive on purpose (title dot, status bar, notifications, voice), ids: extension `kortescode.claude-code-status-alerts`, plugin `status-alerts`, GitHub repo `kortescode/Claude-Code-Status-Alerts`.
 - Plugin and marketplace names must not start with `claude-` (reserved by the plugin directory validator). The "... for Claude Code" display name keeps it findable without implying it is an Anthropic product; READMEs say it is not affiliated.
 - Marketplace name (in `.claude-plugin/marketplace.json`) = the GitHub user, so installs read `status-alerts@<github-user>`.
 - Defaults: title dot, status bar and notifications on; voice off (opt-in). A first-run picker lets users choose.

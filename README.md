@@ -2,7 +2,7 @@
 
 See what Claude Code is doing without switching windows. A status dot in the VS Code window title shows whether Claude is working, waiting for you or stopped on an error, and how many background agents and commands are still running. Because it lives in the window title, you can read it from the Windows taskbar, the macOS Dock menu or any window switcher. Desktop notifications and optional spoken announcements tell you when Claude finishes or needs you.
 
-![Windows taskbar: each VS Code window shows its Claude Code status before its title](https://raw.githubusercontent.com/kortescode/status-alerts/main/docs/images/taskbar.png)
+![Windows taskbar: each VS Code window shows its Claude Code status before its title](https://raw.githubusercontent.com/kortescode/Claude-Code-Status-Alerts/main/docs/images/taskbar.png)
 
 ```
 🔵 main.py - My Project - Visual Studio Code       Claude is working
@@ -28,10 +28,10 @@ See what Claude Code is doing without switching windows. A status dot in the VS 
 1. Install the extension:
    - VS Code: [Status & Alerts for Claude Code](https://marketplace.visualstudio.com/items?itemName=kortescode.claude-code-status-alerts) on the Visual Studio Marketplace.
    - Cursor, VSCodium and other editors using Open VSX: [Open VSX](https://open-vsx.org/extension/kortescode/claude-code-status-alerts).
-   - Or download the `.vsix` from the [latest release](https://github.com/kortescode/status-alerts/releases/latest) and run `Extensions: Install from VSIX...`.
+   - Or download the `.vsix` from the [latest release](https://github.com/kortescode/Claude-Code-Status-Alerts/releases/latest) and run `Extensions: Install from VSIX...`.
 2. Accept the extension's offer to install the Claude Code hooks, or add them as a Claude Code plugin instead:
    ```
-   /plugin marketplace add kortescode/status-alerts
+   /plugin marketplace add kortescode/Claude-Code-Status-Alerts
    /plugin install status-alerts@kortescode
    ```
 3. Start a new Claude Code session in a folder open in VS Code.
@@ -74,7 +74,7 @@ node scripts/build-plugin.js   # regenerates plugin/hooks/hooks.json, syncs vers
 claude plugin validate ./plugin && claude plugin validate .
 ```
 
-Bug reports and pull requests are welcome in [issues](https://github.com/kortescode/status-alerts/issues). Please run `npm test` before sending a change, and attach the output of `Status & Alerts for Claude Code: Show log` to bug reports.
+Bug reports and pull requests are welcome in [issues](https://github.com/kortescode/Claude-Code-Status-Alerts/issues). Please run `npm test` before sending a change, and attach the output of `Status & Alerts for Claude Code: Show log` to bug reports.
 
 ## Privacy and licence
 

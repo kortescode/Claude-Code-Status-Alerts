@@ -9,12 +9,12 @@
   "icon": "icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kortescode/status-alerts"
+    "url": "https://github.com/kortescode/Claude-Code-Status-Alerts"
   },
   "bugs": {
-    "url": "https://github.com/kortescode/status-alerts/issues"
+    "url": "https://github.com/kortescode/Claude-Code-Status-Alerts/issues"
   },
-  "homepage": "https://github.com/kortescode/status-alerts#readme",
+  "homepage": "https://github.com/kortescode/Claude-Code-Status-Alerts#readme",
   "engines": {
     "vscode": "^1.93.0"
   },

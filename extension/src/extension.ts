@@ -349,7 +349,7 @@ async function checkHooks(ctx: vscode.ExtensionContext, interactive: boolean): P
   } else if (pick === 'I use the plugin') {
     await ctx.globalState.update('hooksPromptDismissed', true);
     void vscode.window.showInformationMessage(
-      'In Claude Code: /plugin marketplace add kortescode/status-alerts then /plugin install status-alerts@kortescode',
+      'In Claude Code: /plugin marketplace add kortescode/Claude-Code-Status-Alerts then /plugin install status-alerts@kortescode',
     );
   } else if (pick === 'Not now') {
     await ctx.globalState.update('hooksPromptDismissed', true);

@@ -7,4 +7,4 @@ Status & Alerts for Claude Code (the VS Code extension and the Claude Code plugi
 - Notifications and voice use your operating system's own notification centre and speech engine, locally.
 - No analytics, no telemetry, no account.
 
-Questions: open an issue at https://github.com/kortescode/status-alerts/issues
+Questions: open an issue at https://github.com/kortescode/Claude-Code-Status-Alerts/issues
