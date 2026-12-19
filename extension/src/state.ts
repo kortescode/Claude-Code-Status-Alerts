@@ -2,7 +2,7 @@
  * Session state machine. Pure logic, no VS Code API, so it can be unit tested.
  *
  * States of one Claude Code session:
- *   idle       nothing running
+ *   idle       Claude is not working (background commands may still run, see `tasks`)
  *   working    Claude (the main conversation) is working
  *   agents     Claude finished its turn, N background agents are still running
  *   attention  Claude or an agent waits for you (permission, question)
@@ -18,6 +18,8 @@ export interface Session {
   state: SessionState;
   /** Background agents running (meaningful in the "agents" state). */
   agents: number;
+  /** Other background tasks (commands, monitors) running at the last end of turn. */
+  tasks: number;
   /** State to go back to after "attention": number of agents, 0 meaning "working". */
   prevAgents: number | null;
   /** Claude was idle when the current permission or question arrived (asked by a background task). */
@@ -95,7 +97,7 @@ export function countOtherTasks(payload: unknown, agentTypes: string[]): number 
 }
 
 export function newSession(id: string, now: number): Session {
-  return { id, state: 'idle', agents: 0, prevAgents: null, prevIdle: false, turnStart: null, lastEvent: now };
+  return { id, state: 'idle', agents: 0, tasks: 0, prevAgents: null, prevIdle: false, turnStart: null, lastEvent: now };
 }
 
 /** Applies one event to a session. Mutates the session and returns what to do next. */
@@ -172,18 +174,20 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
 
     case 'stop': {
       const n = countAgents(payload, agentTypes);
+      const others = countOtherTasks(payload, agentTypes);
+      s.tasks = others;
       afterTurn(n);
       const sec = endTurn();
       if (n > 0) {
         return { announce: 'doneAgents', turnSeconds: sec };
       }
-      const others = countOtherTasks(payload, agentTypes);
       return others > 0
         ? { announce: 'doneTasks', turnSeconds: sec, count: others }
         : { announce: 'done', turnSeconds: sec };
     }
 
     case 'interrupt':
+      s.tasks = countOtherTasks(payload, agentTypes);
       afterTurn(countAgents(payload, agentTypes));
       endTurn();
       return {};
@@ -208,6 +212,9 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
     case 'subidle': {
       // A subagent finished (possibly nested): refresh the count
       const n = countAgents(payload, agentTypes);
+      if (Array.isArray((payload as { background_tasks?: unknown })?.background_tasks)) {
+        s.tasks = countOtherTasks(payload, agentTypes);
+      }
       if (s.state === 'agents') {
         if (n > 0) {
           s.agents = n;
@@ -236,7 +243,10 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
 /** Combined state of several sessions shown in one window: the most urgent wins. */
 export interface WindowStatus {
   state: SessionState;
+  /** Background agents of the sessions in the "agents" state. */
   agents: number;
+  /** Background commands and monitors of all sessions. */
+  tasks: number;
 }
 
 const PRIORITY: SessionState[] = ['error', 'attention', 'working', 'agents', 'idle'];
@@ -244,7 +254,9 @@ const PRIORITY: SessionState[] = ['error', 'attention', 'working', 'agents', 'id
 export function combine(sessions: Iterable<Session>): WindowStatus {
   let best: SessionState = 'idle';
   let agents = 0;
+  let tasks = 0;
   for (const s of sessions) {
+    tasks += s.tasks;
     if (PRIORITY.indexOf(s.state) < PRIORITY.indexOf(best)) {
       best = s.state;
     }
@@ -252,5 +264,5 @@ export function combine(sessions: Iterable<Session>): WindowStatus {
       agents += s.agents;
     }
   }
-  return { state: best, agents };
+  return { state: best, agents, tasks };
 }

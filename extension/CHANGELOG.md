@@ -4,8 +4,9 @@
 
 First public release.
 
-- Window title status through the `${claudeCodeStatus}` title variable: working, waiting for you, error, and the number of background agents still running.
-- Background commands (a dev server, a long wait) do not keep the dot on, but the "done" alert says they are still running.
+- Window title status through the `${claudeCodeStatus}` title variable: idle (white dot, so you can see the extension is active), working, waiting for you, error, and the number of background agents and commands still running.
+- Background commands (a dev server, a long wait) are counted with a white dot once Claude is done, and the "done" alert says they are still running.
+- Alerts use the project name written in the workspace's own `window.title` when there is one.
 - Status bar item with the same information.
 - Desktop notifications on Windows, macOS and Linux. On Windows, clicking one brings back the VS Code window of the project, and a new one replaces the previous one.
 - Spoken announcements on Windows, macOS and Linux (off by default).

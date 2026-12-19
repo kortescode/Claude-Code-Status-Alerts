@@ -6,16 +6,18 @@ See what Claude Code is doing without switching windows. Status & Alerts adds a 
 
 ```
 main.py - Capy Planet - Visual Studio Code 🔵       Claude is working
-main.py - Capy Planet - Visual Studio Code 🔵(2)    Claude is done, 2 background agents still running
+main.py - Capy Planet - Visual Studio Code 🔵(2)    Claude is done, 2 background agents or commands still running
 main.py - Capy Planet - Visual Studio Code 🟠       Claude needs you (permission or question)
 main.py - Capy Planet - Visual Studio Code 🔴       The turn ended on an error (rate limit, authentication...)
-main.py - Capy Planet - Visual Studio Code          Nothing running
+main.py - Capy Planet - Visual Studio Code ⚪(1)    Claude is done, 1 background command still running (a dev server...)
+main.py - Capy Planet - Visual Studio Code ⚪       Claude is idle (the extension is active in this window)
 ```
 
 ## Features
 
 - **Window title status**, per window, through a `${claudeCodeStatus}` title variable. Nothing is written to your projects.
-- **Background agent count**: the number goes down as agents finish, including agents launched by other agents. Background commands (a dev server, a long wait) do not keep the dot on, but the "done" alert says they are still running.
+- **Background count**: the number of background agents and commands still running once Claude is done. It goes down as agents finish, including agents launched by other agents. While agents run the dot stays blue; when only background commands are left (a dev server, a long wait), it turns white with their number, and the "done" alert says they are still running.
+- **Active indicator**: a white dot shows the extension is running in that window while Claude is idle. Set the `idle` symbol to an empty string to hide it.
 - **Permission tracking**: when Claude or a background agent asks for a permission, the dot turns orange, then goes back to blue once you answer.
 - **Status bar item** with the same information. Click it to choose your alerts.
 - **Desktop notifications** from your operating system. On Windows, clicking one brings back the VS Code window of that project, and a new notification replaces the previous one instead of piling up.
@@ -50,8 +52,8 @@ If you set your own `window.title`, the extension offers to add `${claudeCodeSta
 | Setting | Default | Description |
 |---|---|---|
 | `statusAlerts.title.enabled` | `true` | Fill the `${claudeCodeStatus}` title variable |
-| `statusAlerts.title.symbols` | 🔵 🔵 🟠 🔴 | Symbol for working, agents, attention and error |
-| `statusAlerts.title.agentCount` | `({count})` | Text added after the symbol while background agents run |
+| `statusAlerts.title.symbols` | ⚪ 🔵 🔵 🟠 🔴 | Symbol for idle, working, agents, attention and error |
+| `statusAlerts.title.agentCount` | `({count})` | Text added after the symbol when background agents or commands are still running |
 | `statusAlerts.title.prefix` | a space | Text placed before the symbol |
 | `statusAlerts.statusBar.enabled` | `true` | Show the status bar item |
 | `statusAlerts.notifications.enabled` | `true` | Show desktop notifications |
@@ -68,9 +70,9 @@ If you set your own `window.title`, the extension offers to add `${claudeCodeSta
 | `statusAlerts.quietHours.from` / `to` | none | Hours without notification or voice, for example 23 to 8 |
 | `statusAlerts.repeatSeconds` | `20` | Do not repeat the same alert for a session within this time |
 | `statusAlerts.language` | `auto` | `auto` (VS Code language, or the voice's language on Windows), or `en`, `zh`, `hi`, `es`, `ar`, `fr`, `bn`, `pt`, `ru`, `id`, `de`, `ja` |
-| `statusAlerts.projectName` | workspace name | Name used in alerts |
+| `statusAlerts.projectName` | from the title | Name used in alerts. By default the text of this workspace's own `window.title` (for example `"Musicae${claudeCodeStatus}"` gives "Musicae"), else the workspace name |
 | `statusAlerts.messages` | built in | Your own messages, with `{project}` and `{count}` |
-| `statusAlerts.agents.types` | subagent, teammate, workflow | Background task types counted as agents; other tasks (commands, monitors) are only mentioned in the "done" alert |
+| `statusAlerts.agents.types` | subagent, teammate, workflow | Background task types counted as agents; other tasks (commands, monitors) are counted with the white dot and mentioned in the "done" alert |
 | `statusAlerts.staleMinutes` | `120` | Forget a session after this long without any event |
 
 ## Commands

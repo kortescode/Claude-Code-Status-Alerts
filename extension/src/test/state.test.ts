@@ -3,7 +3,7 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { AlertSettings, allMessages, decideAlert, inQuietHours, languageOf, LANGUAGES, message, MESSAGES } from '../alerts';
+import { AlertSettings, allMessages, decideAlert, inQuietHours, languageOf, LANGUAGES, message, MESSAGES, nameFromTitle } from '../alerts';
 import { isInside, parsePayload } from '../events';
 import { spawnSync } from 'child_process';
 import { escapeMarkup, escapeXml, folderUri, toastTag, toastXml } from '../notify';
@@ -140,6 +140,25 @@ test('background commands are announced but do not keep the dot on', () => {
   assert.strictEqual(r2.announce, 'doneAgents'); // agents take precedence
 });
 
+test('background commands are counted at each end of turn', () => {
+  const s = newSession('x', 0);
+  step(s, 'prompt', undefined, 1000, TYPES);
+  step(s, 'stop', tasks(agent('running', 'shell'), agent('running', 'monitor')), 2000, TYPES);
+  assert.strictEqual(s.tasks, 2);
+  step(s, 'prompt', undefined, 3000, TYPES);
+  assert.strictEqual(s.tasks, 2); // still running while Claude works
+  step(s, 'subidle', { agent_type: 'x' }, 3500, TYPES); // no task list: count kept
+  assert.strictEqual(s.tasks, 2);
+  step(s, 'stop', tasks(agent(), agent('completed', 'shell'), agent('running', 'monitor')), 4000, TYPES);
+  assert.strictEqual(s.tasks, 1);
+  step(s, 'subidle', tasks(), 5000, TYPES);
+  assert.strictEqual(show(s), 'idle');
+  assert.strictEqual(s.tasks, 0);
+  step(s, 'prompt', undefined, 6000, TYPES);
+  step(s, 'interrupt', tasks(agent('running', 'shell')), 7000, TYPES);
+  assert.strictEqual(s.tasks, 1);
+});
+
 test('stop reports turn duration and announcement', () => {
   const s = newSession('x', 0);
   step(s, 'prompt', undefined, 1000, TYPES);
@@ -169,10 +188,11 @@ test('combine: most urgent state wins, agents are summed', () => {
   a.agents = 2;
   b.state = 'agents';
   b.agents = 1;
-  assert.deepStrictEqual(combine([a, b]), { state: 'agents', agents: 3 });
+  b.tasks = 2;
+  assert.deepStrictEqual(combine([a, b]), { state: 'agents', agents: 3, tasks: 2 });
   b.state = 'attention';
   assert.strictEqual(combine([a, b]).state, 'attention');
-  assert.deepStrictEqual(combine([]), { state: 'idle', agents: 0 });
+  assert.deepStrictEqual(combine([]), { state: 'idle', agents: 0, tasks: 0 });
 });
 
 console.log('events');
@@ -379,6 +399,15 @@ test('twelve built-in languages, each with every message and the project name', 
   const all = allMessages('permission', 'Capy', 0, {});
   assert.strictEqual(all.es, 'Capy necesita tu permiso.');
   assert.strictEqual(allMessages('done', 'Capy', 0, { done: '{project} ok' }).zh, 'Capy ok');
+});
+
+test('project name from a window.title template', () => {
+  assert.strictEqual(nameFromTitle('Musicae${claudeCodeStatus}'), 'Musicae');
+  assert.strictEqual(nameFromTitle('Musicae - ${activeEditorShort}${separator}${rootName}${claudeCodeStatus}'), 'Musicae');
+  assert.strictEqual(nameFromTitle('${activeEditorShort} | Capy Planet'), 'Capy Planet');
+  assert.strictEqual(nameFromTitle('${dirty}${activeEditorShort}${separator}${rootName}${claudeCodeStatus}'), undefined);
+  assert.strictEqual(nameFromTitle(''), undefined);
+  assert.strictEqual(nameFromTitle(undefined), undefined);
 });
 
 test('language tags map to built-in languages', () => {

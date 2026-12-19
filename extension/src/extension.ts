@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { AlertSettings, allMessages, CATEGORY, decideAlert, Language, languageOf, LANGUAGES, message } from './alerts';
+import { AlertSettings, allMessages, CATEGORY, decideAlert, Language, languageOf, LANGUAGES, message, nameFromTitle } from './alerts';
 import { EventWatcher, HookEvent, isInside } from './events';
 import { gitBashFound, hookStatus, installHooks, uninstallHooks } from './installer';
 import { notify } from './notify';
@@ -27,10 +27,15 @@ function log(msg: string): void {
   output?.appendLine(`[${new Date().toLocaleTimeString()}] ${msg}`);
 }
 
+/** Name used in messages: the setting, else the name in this workspace's own window.title, else the workspace name. */
 function projectName(): string {
   const custom = cfg().get<string>('projectName', '').trim();
   if (custom) {
     return custom;
+  }
+  const fromTitle = nameFromTitle(vscode.workspace.getConfiguration('window').inspect<string>('title')?.workspaceValue);
+  if (fromTitle) {
+    return fromTitle;
   }
   const folder = vscode.workspace.workspaceFolders?.[0];
   return (vscode.workspace.name || (folder ? path.basename(folder.uri.fsPath) : 'Claude')).replace(/\s*\(Workspace\)$/i, '');
@@ -47,15 +52,19 @@ function render(): void {
   const status = combine(sessions.values());
   const c = cfg();
 
-  // Window title variable
+  // Window title variable. The count is everything still running in the background once Claude's turn is over:
+  // agents (blue dot) plus background commands (white dot when they are all that is left).
   let title = '';
-  if (c.get<boolean>('title.enabled', true) && status.state !== 'idle') {
+  if (c.get<boolean>('title.enabled', true)) {
     const symbols = c.get<Record<string, string>>('title.symbols', {});
-    const defaults: Record<string, string> = { working: '🔵', agents: '🔵', attention: '🟠', error: '🔴' };
+    const defaults: Record<string, string> = { idle: '⚪', working: '🔵', agents: '🔵', attention: '🟠', error: '🔴' };
     const symbol = symbols[status.state] ?? defaults[status.state] ?? '';
-    title = c.get<string>('title.prefix', ' ') + symbol;
-    if (status.state === 'agents' && status.agents > 0) {
-      title += c.get<string>('title.agentCount', '({count})').replace('{count}', String(status.agents));
+    if (symbol) {
+      title = c.get<string>('title.prefix', ' ') + symbol;
+      const count = status.state === 'agents' ? status.agents + status.tasks : status.state === 'idle' ? status.tasks : 0;
+      if (count > 0) {
+        title += c.get<string>('title.agentCount', '({count})').replace('{count}', () => String(count));
+      }
     }
   }
   void vscode.commands.executeCommand('setContext', TITLE_CONTEXT_KEY, title);
@@ -65,15 +74,17 @@ function render(): void {
     statusBar.hide();
     return;
   }
+  const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' : ''}`;
+  const tasks = status.tasks > 0 ? plural(status.tasks, 'background command') : '';
   const text: Record<string, string> = {
-    idle: '$(check) Claude',
+    idle: tasks ? `$(check) Claude: ${tasks}` : '$(check) Claude',
     working: '$(sync~spin) Claude',
-    agents: `$(sync~spin) Claude: ${status.agents} agent${status.agents > 1 ? 's' : ''}`,
+    agents: `$(sync~spin) Claude: ${[plural(status.agents, 'agent'), tasks].filter(Boolean).join(', ')}`,
     attention: '$(bell) Claude needs you',
     error: '$(error) Claude error',
   };
   const tooltip: Record<string, string> = {
-    idle: 'Claude Code is idle',
+    idle: tasks ? 'Claude Code is idle, background commands are still running' : 'Claude Code is idle',
     working: 'Claude Code is working',
     agents: 'Claude finished its turn, background agents are still running',
     attention: 'Claude Code is waiting for you (permission or question)',
@@ -199,7 +210,7 @@ function handle(e: HookEvent): void {
   }
   const agentTypes = cfg().get<string[]>('agents.types', ['subagent', 'teammate', 'workflow']);
   const res: StepResult = step(s, e.kind, e.payload, Date.now(), agentTypes);
-  log(`${e.kind} -> ${s.state}${s.state === 'agents' ? ` (${s.agents})` : ''} [${id.slice(0, 8)}]`);
+  log(`${e.kind} -> ${s.state}${s.state === 'agents' ? ` (${s.agents})` : ''}${s.tasks ? ` +${s.tasks} commands` : ''} [${id.slice(0, 8)}]`);
 
   if (res.ended) {
     sessions.delete(id);
@@ -232,7 +243,7 @@ function sweepStale(): void {
 async function chooseAlerts(): Promise<boolean> {
   const c = cfg();
   const items: (vscode.QuickPickItem & { setting: string })[] = [
-    { label: '$(symbol-color) Window title dot', description: '🔵 🟠 🔴 at the end of the title, visible from the taskbar', setting: 'title.enabled' },
+    { label: '$(symbol-color) Window title dot', description: '⚪ 🔵 🟠 🔴 at the end of the title, visible from the taskbar', setting: 'title.enabled' },
     { label: '$(layout-statusbar) Status bar', description: 'Claude status at the bottom of the window', setting: 'statusBar.enabled' },
     { label: '$(bell) Desktop notification', description: 'Notification from your OS; click it to come back to the project', setting: 'notifications.enabled' },
     { label: '$(unmute) Voice', description: '"Capy Planet is done", spoken by your system voice', setting: 'voice.enabled' },

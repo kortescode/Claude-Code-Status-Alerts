@@ -124,8 +124,12 @@
         },
         "statusAlerts.title.symbols": {
           "type": "object",
-          "markdownDescription": "Symbol shown for each state. Any text or emoji works.",
+          "markdownDescription": "Symbol shown for each state. Any text or emoji works. Set `idle` to an empty string to show nothing while Claude is idle.",
           "properties": {
+            "idle": {
+              "type": "string",
+              "description": "Claude is idle (the extension is active in this window)"
+            },
             "working": {
               "type": "string",
               "description": "Claude is working"
@@ -145,6 +149,7 @@
           },
           "additionalProperties": false,
           "default": {
+            "idle": "⚪",
             "working": "🔵",
             "agents": "🔵",
             "attention": "🟠",
@@ -155,13 +160,13 @@
         "statusAlerts.title.agentCount": {
           "type": "string",
           "default": "({count})",
-          "markdownDescription": "Text added after the symbol while background agents run. `{count}` is the number of agents. Empty to hide the count.",
+          "markdownDescription": "Text added after the symbol when Claude has finished its turn and work is still running in the background. `{count}` is the number of background agents plus background commands (shells, monitors). Empty to hide the count.",
           "order": 3
         },
         "statusAlerts.title.prefix": {
           "type": "string",
           "default": " ",
-          "description": "Text placed before the symbol (nothing is shown when Claude is idle).",
+          "description": "Text placed before the symbol.",
           "order": 4
         },
         "statusAlerts.statusBar.enabled": {

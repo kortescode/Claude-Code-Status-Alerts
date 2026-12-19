@@ -1,21 +1,22 @@
 # Status & Alerts for Claude Code
 
-See what Claude Code is doing without switching windows. A status dot in the VS Code window title shows whether Claude is working, waiting for you or stopped on an error, and how many background agents are still running. Because it lives in the window title, you can read it from the Windows taskbar, the macOS Dock menu or any window switcher. Desktop notifications and optional spoken announcements tell you when Claude finishes or needs you.
+See what Claude Code is doing without switching windows. A status dot in the VS Code window title shows whether Claude is working, waiting for you or stopped on an error, and how many background agents and commands are still running. Because it lives in the window title, you can read it from the Windows taskbar, the macOS Dock menu or any window switcher. Desktop notifications and optional spoken announcements tell you when Claude finishes or needs you.
 
 <!-- Screenshot: add docs/images/taskbar.gif here once recorded, with an absolute https URL -->
 
 ```
 main.py - Capy Planet - Visual Studio Code 🔵       Claude is working
-main.py - Capy Planet - Visual Studio Code 🔵(2)    Claude is done, 2 background agents still running
+main.py - Capy Planet - Visual Studio Code 🔵(2)    Claude is done, 2 background agents or commands still running
 main.py - Capy Planet - Visual Studio Code 🟠       Claude needs you (permission or question)
 main.py - Capy Planet - Visual Studio Code 🔴       The turn ended on an error (rate limit, authentication...)
-main.py - Capy Planet - Visual Studio Code          Nothing running
+main.py - Capy Planet - Visual Studio Code ⚪(1)    Claude is done, 1 background command still running (a dev server...)
+main.py - Capy Planet - Visual Studio Code ⚪       Claude is idle (the extension is active in this window)
 ```
 
 ## Features
 
 - **Window title status**, per VS Code window, so each project shows its own state.
-- **Background agent count** that goes down as agents finish, including agents started by other agents.
+- **Background count** of the agents and commands still running once Claude is done. It goes down as agents finish, including agents started by other agents.
 - **Status bar item** with the same information.
 - **Desktop notifications** from your operating system. On Windows, clicking one brings back the VS Code window of that project.
 - **Spoken announcements** (off by default), such as "Capy Planet is done", with built-in messages in twelve languages.

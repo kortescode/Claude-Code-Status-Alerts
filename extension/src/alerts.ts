@@ -196,6 +196,23 @@ export function message(
   return template.replace(/\{project\}/g, () => project).replace(/\{count\}/g, () => String(count));
 }
 
+/**
+ * Project name written in a window.title template: its literal text, without the
+ * ${...} variables and the separators around them. "Musicae${claudeCodeStatus}" gives "Musicae";
+ * a template made only of variables gives undefined.
+ */
+export function nameFromTitle(template: string | undefined): string | undefined {
+  if (!template) {
+    return undefined;
+  }
+  const edge = /^[\s\-\u2013\u2014|\u00b7\u2022:,;/]+|[\s\-\u2013\u2014|\u00b7\u2022:,;/]+$/g;
+  const name = template
+    .replace(/\$\{[^}]*\}/g, ' ')
+    .replace(edge, '')
+    .replace(/\s{2,}/g, ' ');
+  return name || undefined;
+}
+
 export function inQuietHours(hour: number, from: number | null | undefined, to: number | null | undefined): boolean {
   if (from === null || from === undefined || to === null || to === undefined || from === to) {
     return false;
