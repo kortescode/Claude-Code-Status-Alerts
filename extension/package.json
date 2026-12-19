@@ -36,6 +36,17 @@
     "onStartupFinished"
   ],
   "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode, the project name, messages and voice name set by the workspace are ignored.",
+      "restrictedConfigurations": [
+        "statusAlerts.projectName",
+        "statusAlerts.messages",
+        "statusAlerts.voice.voiceName"
+      ]
+    }
+  },
   "contributes": {
     "configurationDefaults": {
       "window.title": "${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}${claudeCodeStatus}"
@@ -386,10 +397,11 @@
     }
   },
   "scripts": {
+    "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "test": "npm run compile && node ./out/test/state.test.js",
-    "package": "npm run compile && vsce package"
+    "package": "vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",

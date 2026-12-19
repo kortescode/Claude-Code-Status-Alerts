@@ -26,13 +26,23 @@ export interface NotifyRequest {
 export const POWERSHELL_APP_ID = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';
 
 export function escapeXml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  return s
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '') // not allowed in XML: the toast would fail
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
 /** vscode://file/C:/path/to/folder, which opens the folder or focuses the window that has it. */
 export function folderUri(scheme: string, folder: string): string {
   const p = folder.replace(/\\/g, '/');
-  return `${scheme}://file/${encodeURI(p.startsWith('/') ? p.slice(1) : p)}`;
+  const segments = (p.startsWith('/') ? p.slice(1) : p).split('/');
+  // Each segment is encoded, so # and ? in folder names stay part of the path; a drive letter stays as is
+  const encoded = segments.map((seg, i) => (i === 0 && /^[a-zA-Z]:$/.test(seg) ? seg : encodeURIComponent(seg)));
+  return `${scheme}://file/${encoded.join('/')}`;
+}
+
+/** notify-send reads the body as markup: escape it so names like "R&D" show as written. */
+export function escapeMarkup(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /** Short stable tag per project, so a new toast replaces the previous one. */
@@ -103,5 +113,5 @@ export async function notify(r: NotifyRequest): Promise<boolean> {
   }
   // Linux: replace the previous notification of the same project where the server supports it
   const hint = `string:x-canonical-private-synchronous:status-alerts-${toastTag(r.folder)}`;
-  return (await run('notify-send', ['-a', 'Status & Alerts', '-h', hint, '--', r.title, r.body])) === 0;
+  return (await run('notify-send', ['-a', 'Status & Alerts', '-h', hint, '--', r.title, escapeMarkup(r.body)])) === 0;
 }

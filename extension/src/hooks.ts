@@ -13,8 +13,11 @@
  * Nothing is written when no VS Code window with the extension is open.
  */
 
-/** Text present in every command, used to find our hooks in a settings file. */
-export const HOOK_MARKER = 'status-alerts';
+/** Text present in every command (current and earlier versions), used to find our hooks in a settings file. */
+export const HOOK_MARKER = '/.claude}/status-alerts"';
+
+/** A window file not refreshed for this long belongs to a window that is gone (crash, killed). */
+export const WINDOW_TTL_SECONDS = 300;
 
 /** Event kinds understood by the extension (also the last part of each file name). */
 export type EventKind =
@@ -55,10 +58,17 @@ export type HooksConfig = Record<string, HookGroup[]>;
 export function hookCommand(kind: EventKind, limit: number): string {
   return [
     'd="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts"',
+    'n=$(date +%s)',
+    // Is a VS Code window listening? Each open window writes the time into its file every minute.
+    // Shell built-ins only: on Windows, find and sort could resolve to unrelated System32 programs.
+    'ok=',
+    'for w in "$d"/windows/*; do t=; [ -f "$w" ] && read -r t < "$w"; ' +
+      'case "$t" in ""|*[!0-9]*) continue;; esac; ' +
+      `if [ "$t" -gt $((n - ${WINDOW_TTL_SECONDS})) ] && [ "$t" -lt $((n + ${WINDOW_TTL_SECONDS})) ]; then ok=1; break; fi; done`,
     // No VS Code window listening: drain stdin and stop
-    'if [ -z "$(ls -A "$d/windows" 2>/dev/null)" ]; then cat >/dev/null; exit 0; fi',
+    'if [ -z "$ok" ]; then cat >/dev/null; exit 0; fi',
     'mkdir -p "$d/events"',
-    `f="$d/events/$(date +%s)-$$-${kind}"`,
+    `f="$d/events/$n-$$-${kind}"`,
     // Write to a temporary name, then rename, so the extension never reads half a file
     `head -c ${limit} > "$f.tmp"`,
     'cat >/dev/null',

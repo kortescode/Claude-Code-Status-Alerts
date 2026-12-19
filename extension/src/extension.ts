@@ -287,6 +287,19 @@ async function checkHooks(ctx: vscode.ExtensionContext, interactive: boolean): P
     }
     return;
   }
+  if (st.installed && !st.upToDate) {
+    // Hooks installed by an earlier version: replace them with this version's (backup kept)
+    try {
+      installHooks();
+      log('Hooks updated');
+      void vscode.window.showInformationMessage(
+        'Status & Alerts updated its Claude Code hooks. They apply to Claude Code sessions started from now on.',
+      );
+    } catch (e) {
+      void vscode.window.showErrorMessage(`Status & Alerts could not update the hooks: ${String(e)}`);
+    }
+    return;
+  }
   if (st.installed || st.pluginEnabled) {
     if (interactive) {
       void vscode.window.showInformationMessage(

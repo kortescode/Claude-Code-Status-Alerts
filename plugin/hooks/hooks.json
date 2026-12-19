@@ -8,7 +8,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-session-start\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-session-start\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -21,7 +21,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-prompt\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-prompt\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -35,7 +35,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-permission\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-permission\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -47,7 +47,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-question\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-question\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -61,7 +61,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-question\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-question\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -74,7 +74,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-resume\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-resume\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -87,7 +87,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-stop\"; head -c 262144 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-stop\"; head -c 262144 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -100,7 +100,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-interrupt\"; head -c 262144 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-interrupt\"; head -c 262144 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -114,7 +114,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-failure-ratelimit\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-failure-ratelimit\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -126,7 +126,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-failure-auth\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-failure-auth\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -138,7 +138,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-failure-billing\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-failure-billing\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -150,7 +150,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-failure-error\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-failure-error\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -163,7 +163,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-subidle\"; head -c 262144 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-subidle\"; head -c 262144 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
             "async": true
           }
         ]
@@ -176,7 +176,7 @@
             "type": "command",
             "shell": "bash",
             "timeout": 10,
-            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-session-end\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\""
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-session-end\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\""
           }
         ]
       }

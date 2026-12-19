@@ -1,7 +1,8 @@
 /**
  * Installs or removes the Claude Code hooks in the user's ~/.claude/settings.json.
  * Only entries containing HOOK_MARKER are touched; everything else is kept as is.
- * A backup of the file is written before every change.
+ * A backup of the file is written before every change, and the new content replaces the file in
+ * one step, so Claude Code never reads a half-written settings file.
  */
 
 import * as fs from 'fs';
@@ -38,7 +39,16 @@ function writeSettings(file: string, settings: Settings): void {
   if (fs.existsSync(file)) {
     fs.copyFileSync(file, `${file}.status-alerts-backup`);
   }
-  fs.writeFileSync(file, JSON.stringify(settings, null, 2) + '\n', 'utf8');
+  const text = JSON.stringify(settings, null, 2) + '\n';
+  const tmp = `${file}.status-alerts-tmp`;
+  fs.writeFileSync(tmp, text, 'utf8');
+  try {
+    fs.renameSync(tmp, file);
+  } catch {
+    // Some Windows setups refuse to replace a file another program holds open: write in place
+    fs.rmSync(tmp, { force: true });
+    fs.writeFileSync(file, text, 'utf8');
+  }
 }
 
 function isOurs(command: unknown): boolean {
@@ -54,8 +64,13 @@ function strip(hooks: HooksConfig | undefined): HooksConfig {
       continue;
     }
     const kept = groups
-      .map((g) => ({ ...g, hooks: (g.hooks ?? []).filter((h) => !isOurs(h.command)) }))
-      .filter((g) => g.hooks.length > 0);
+      .map((g) => {
+        if (!g || !Array.isArray(g.hooks)) {
+          return g; // not a shape we know: keep it untouched
+        }
+        return { ...g, hooks: g.hooks.filter((h) => !isOurs(h?.command)) };
+      })
+      .filter((g) => !g || !Array.isArray(g.hooks) || g.hooks.length > 0);
     if (kept.length > 0) {
       out[event] = kept;
     }
@@ -65,6 +80,8 @@ function strip(hooks: HooksConfig | undefined): HooksConfig {
 
 export interface HookStatus {
   installed: boolean;
+  /** Our hooks are installed and identical to the ones this version would install. */
+  upToDate: boolean;
   pluginEnabled: boolean;
   error?: string;
 }
@@ -72,16 +89,36 @@ export interface HookStatus {
 export function hookStatus(): HookStatus {
   try {
     const s = readSettings(claudeSettingsPath());
-    const installed = Object.values(s.hooks ?? {}).some(
-      (groups) => Array.isArray(groups) && groups.some((g) => (g.hooks ?? []).some((h) => isOurs(h.command))),
-    );
+    const installedKeys = hookKeys(s.hooks, true);
+    const expectedKeys = hookKeys(buildHooks(), false);
+    const installed = installedKeys.size > 0;
+    const upToDate =
+      installed && installedKeys.size === expectedKeys.size && [...expectedKeys].every((k) => installedKeys.has(k));
     const pluginEnabled = Object.entries(s.enabledPlugins ?? {}).some(
       ([id, on]) => id.split('@')[0] === PLUGIN_NAME && on === true,
     );
-    return { installed, pluginEnabled };
+    return { installed, upToDate, pluginEnabled };
   } catch (e) {
-    return { installed: false, pluginEnabled: false, error: String(e) };
+    return { installed: false, upToDate: false, pluginEnabled: false, error: String(e) };
   }
+}
+
+/** One key per hook entry (event, matcher, definition), to compare installed hooks with ours. */
+function hookKeys(hooks: HooksConfig | undefined, oursOnly: boolean): Set<string> {
+  const keys = new Set<string>();
+  for (const [event, groups] of Object.entries(hooks ?? {})) {
+    if (!Array.isArray(groups)) {
+      continue;
+    }
+    for (const g of groups) {
+      for (const h of Array.isArray(g?.hooks) ? g.hooks : []) {
+        if (!oursOnly || isOurs(h?.command)) {
+          keys.add(`${event}|${g.matcher ?? ''}|${JSON.stringify(h)}`);
+        }
+      }
+    }
+  }
+  return keys;
 }
 
 export function installHooks(): void {

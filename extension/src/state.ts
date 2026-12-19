@@ -20,6 +20,8 @@ export interface Session {
   agents: number;
   /** State to go back to after "attention": number of agents, 0 meaning "working". */
   prevAgents: number | null;
+  /** Claude was idle when the current permission or question arrived (asked by a background task). */
+  prevIdle: boolean;
   /** Start of the current turn (ms), used for the "done" announcement. */
   turnStart: number | null;
   lastEvent: number;
@@ -74,7 +76,7 @@ export function countAgents(payload: unknown, agentTypes: string[]): number {
 }
 
 export function newSession(id: string, now: number): Session {
-  return { id, state: 'idle', agents: 0, prevAgents: null, turnStart: null, lastEvent: now };
+  return { id, state: 'idle', agents: 0, prevAgents: null, prevIdle: false, turnStart: null, lastEvent: now };
 }
 
 /** Applies one event to a session. Mutates the session and returns what to do next. */
@@ -127,6 +129,7 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
     case 'question':
       if (s.state !== 'attention') {
         s.prevAgents = s.state === 'agents' ? s.agents : 0;
+        s.prevIdle = s.state === 'idle';
       }
       s.state = 'attention';
       return { announce: kind };
@@ -135,12 +138,14 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
       // After an approved permission the tool ran: back to the state before
       if (s.state === 'attention') {
         const n = s.prevAgents ?? 0;
+        const wasIdle = s.prevIdle;
         s.prevAgents = null;
+        s.prevIdle = false;
         if (n > 0) {
           s.state = 'agents';
           s.agents = n;
         } else {
-          s.state = 'working';
+          s.state = wasIdle ? 'idle' : 'working';
           s.agents = 0;
         }
       }

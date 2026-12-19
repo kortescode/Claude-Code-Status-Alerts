@@ -50,7 +50,8 @@ export function message(
   overrides: Record<string, string> = {},
 ): string {
   const template = overrides[a] || MESSAGES[lang][a];
-  return template.replace(/\{project\}/g, project).replace(/\{count\}/g, String(count));
+  // Replacement functions, so a "$" in a project name is kept as written
+  return template.replace(/\{project\}/g, () => project).replace(/\{count\}/g, () => String(count));
 }
 
 export function inQuietHours(hour: number, from: number | null | undefined, to: number | null | undefined): boolean {

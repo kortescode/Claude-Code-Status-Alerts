@@ -2,7 +2,8 @@
  * Reads the event files written by the Claude Code hooks.
  *
  * ~/.claude/status-alerts/
- *   windows/<pid>-<id>   one file per open VS Code window; hooks write nothing when empty
+ *   windows/<pid>-<id>   one file per open VS Code window, holding the time (seconds) it was last
+ *                        refreshed; hooks write nothing when no file was refreshed recently
  *   events/<time>-<pid>-<kind>.json
  *
  * Each window takes only the events whose cwd is inside one of its folders. A file is claimed
@@ -13,7 +14,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import type { EventKind } from './hooks';
+import { EventKind, WINDOW_TTL_SECONDS } from './hooks';
 
 export interface HookEvent {
   kind: EventKind;
@@ -39,8 +40,9 @@ const KINDS = new Set<string>([
   'session-end',
 ]);
 
-const NAME_RE = /^\d+-\d+-([a-z-]+)\.json$/;
+const NAME_RE = /^(\d+)-(\d+)-([a-z-]+)\.json$/;
 const UNCLAIMED_MAX_AGE_MS = 3 * 60 * 1000;
+const HEARTBEAT_MS = 60_000;
 
 export function pulseRoot(): string {
   const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
@@ -91,6 +93,7 @@ export class EventWatcher {
   private timers: NodeJS.Timeout[] = [];
   private scanning = false;
   private rescan = false;
+  private disposed = false;
 
   constructor(
     private readonly accept: (cwd: string) => boolean,
@@ -107,10 +110,16 @@ export class EventWatcher {
     fs.mkdirSync(this.eventsDir, { recursive: true });
     fs.mkdirSync(this.windowsDir, { recursive: true });
     this.removeDeadWindows();
-    fs.writeFileSync(this.windowFile, String(Date.now()));
+    this.heartbeat();
 
     try {
       this.watcher = fs.watch(this.eventsDir, () => this.scheduleScan());
+      // The folder can be deleted or become unreadable: polling below takes over
+      this.watcher.on('error', (e) => {
+        this.log(`fs.watch stopped, polling only: ${String(e)}`);
+        this.watcher?.close();
+        this.watcher = undefined;
+      });
     } catch (e) {
       this.log(`fs.watch unavailable, polling only: ${String(e)}`);
     }
@@ -119,18 +128,16 @@ export class EventWatcher {
     this.timers.push(
       setInterval(() => {
         this.removeDeadWindows();
-        // Recreate our window file if something removed it
-        if (!fs.existsSync(this.windowFile)) {
-          fs.mkdirSync(this.windowsDir, { recursive: true });
-          fs.writeFileSync(this.windowFile, String(Date.now()));
-        }
-      }, 60_000),
+        this.heartbeat();
+      }, HEARTBEAT_MS),
     );
     this.scheduleScan();
   }
 
   dispose(): void {
+    this.disposed = true;
     this.watcher?.close();
+    this.watcher = undefined;
     this.timers.forEach(clearInterval);
     this.timers = [];
     try {
@@ -140,7 +147,20 @@ export class EventWatcher {
     }
   }
 
+  /** Writes the current time into our window file, which tells the hooks this window is alive. */
+  private heartbeat(): void {
+    try {
+      fs.mkdirSync(this.windowsDir, { recursive: true });
+      fs.writeFileSync(this.windowFile, `${Math.floor(Date.now() / 1000)}\n`);
+    } catch (e) {
+      this.log(`Could not write the window file: ${String(e)}`);
+    }
+  }
+
   private scheduleScan(): void {
+    if (this.disposed) {
+      return;
+    }
     if (this.scanning) {
       this.rescan = true;
       return;
@@ -150,8 +170,10 @@ export class EventWatcher {
       try {
         do {
           this.rescan = false;
-          this.scan();
-        } while (this.rescan);
+          if (!this.disposed) {
+            this.scan();
+          }
+        } while (this.rescan && !this.disposed);
       } finally {
         this.scanning = false;
       }
@@ -166,7 +188,7 @@ export class EventWatcher {
       return;
     }
     const now = Date.now();
-    const files: { name: string; full: string; mtime: number; kind: EventKind }[] = [];
+    const files: { name: string; full: string; mtime: number; start: number; pid: number; kind: EventKind }[] = [];
     for (const name of names) {
       const full = path.join(this.eventsDir, name);
       const m = NAME_RE.exec(name);
@@ -175,20 +197,24 @@ export class EventWatcher {
         this.deleteIfOld(full, now);
         continue;
       }
-      if (!KINDS.has(m[1])) {
+      if (!KINDS.has(m[3])) {
         this.deleteIfOld(full, now);
         continue;
       }
       try {
-        files.push({ name, full, mtime: fs.statSync(full).mtimeMs, kind: m[1] as EventKind });
+        files.push({ name, full, mtime: fs.statSync(full).mtimeMs, start: Number(m[1]), pid: Number(m[2]), kind: m[3] as EventKind });
       } catch {
         /* claimed by another window meanwhile */
       }
     }
-    // Oldest first; same time: by name (seconds-pid)
-    files.sort((a, b) => a.mtime - b.mtime || a.name.localeCompare(b.name));
+    // Oldest first: by the second the hook started (in the name), then by when it finished writing.
+    // Async hooks can finish out of order, so the start time comes first.
+    files.sort((a, b) => a.start - b.start || a.mtime - b.mtime || a.pid - b.pid);
 
     for (const f of files) {
+      if (this.disposed) {
+        return;
+      }
       let text: string;
       try {
         text = fs.readFileSync(f.full, 'utf8');
@@ -230,7 +256,7 @@ export class EventWatcher {
     }
   }
 
-  /** Removes window files left by VS Code windows that crashed. */
+  /** Removes window files left by VS Code windows that crashed or were killed. */
   private removeDeadWindows(): void {
     let names: string[];
     try {
@@ -238,20 +264,32 @@ export class EventWatcher {
     } catch {
       return;
     }
+    const now = Date.now();
     for (const name of names) {
-      const pid = Number(name.split('-')[0]);
-      if (!pid || pid === process.pid) {
+      const full = path.join(this.windowsDir, name);
+      if (full === this.windowFile) {
         continue;
       }
-      let alive = true;
+      const pid = Number(name.split('-')[0]);
+      let alive = pid > 0;
+      if (alive) {
+        try {
+          process.kill(pid, 0);
+        } catch (e) {
+          alive = (e as NodeJS.ErrnoException).code === 'EPERM';
+        }
+      }
+      // A live window refreshes its file every minute; an old file means the process id was reused
       try {
-        process.kill(pid, 0);
-      } catch (e) {
-        alive = (e as NodeJS.ErrnoException).code === 'EPERM';
+        if (now - fs.statSync(full).mtimeMs > WINDOW_TTL_SECONDS * 2 * 1000) {
+          alive = false;
+        }
+      } catch {
+        continue;
       }
       if (!alive) {
         try {
-          fs.unlinkSync(path.join(this.windowsDir, name));
+          fs.unlinkSync(full);
         } catch {
           /* ignore */
         }

@@ -5,8 +5,9 @@ import * as os from 'os';
 import * as path from 'path';
 import { AlertSettings, decideAlert, inQuietHours, message } from '../alerts';
 import { isInside, parsePayload } from '../events';
-import { escapeXml, folderUri, toastTag, toastXml } from '../notify';
-import type { EventKind } from '../hooks';
+import { spawnSync } from 'child_process';
+import { escapeMarkup, escapeXml, folderUri, toastTag, toastXml } from '../notify';
+import { EventKind, hookCommand } from '../hooks';
 import { combine, countAgents, newSession, Session, step } from '../state';
 
 const TYPES = ['subagent', 'teammate', 'workflow'];
@@ -101,6 +102,14 @@ test('permission while Claude works, approved', () =>
     ['permission', undefined, 'attention'],
     ['resume', undefined, 'working'],
     ['stop', tasks(), 'idle'],
+  ]));
+
+test('permission asked by a background task while Claude is idle goes back to idle', () =>
+  scenario([
+    ['prompt', undefined, 'working'],
+    ['stop', tasks(), 'idle'],
+    ['permission', undefined, 'attention'],
+    ['resume', undefined, 'idle'],
   ]));
 
 test('error stays until the next prompt', () =>
@@ -214,6 +223,80 @@ test('install keeps other settings and hooks, uninstall restores them', () => {
   fs.rmSync(dir, { recursive: true });
 });
 
+test('installer leaves look-alike hooks and unknown shapes alone, and updates old hooks', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-'));
+  process.env.CLAUDE_CONFIG_DIR = dir;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const inst = require('../installer') as typeof import('../installer');
+  const file = path.join(dir, 'settings.json');
+  const mine = { type: 'command', command: 'bash ~/tools/status-alerts-report.sh' };
+  const odd = { matcher: 'x', note: 'no hooks array' };
+  const old = {
+    type: 'command',
+    command: 'd="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts"; if [ -z "$(ls -A "$d/windows")" ]; then exit 0; fi',
+  };
+  fs.writeFileSync(file, JSON.stringify({ hooks: { Stop: [{ hooks: [mine] }, odd, { hooks: [old] }] } }));
+
+  const before = inst.hookStatus();
+  assert.strictEqual(before.installed, true);
+  assert.strictEqual(before.upToDate, false);
+  inst.installHooks();
+  const after = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepStrictEqual(after.hooks.Stop.slice(0, 2), [{ hooks: [mine] }, odd]);
+  assert.strictEqual(after.hooks.Stop.length, 3); // the old hook was replaced by the current one
+  assert.strictEqual(inst.hookStatus().upToDate, true);
+  assert.ok(!fs.existsSync(file + '.status-alerts-tmp'));
+
+  inst.uninstallHooks();
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).hooks.Stop, [{ hooks: [mine] }, odd]);
+  fs.rmSync(dir, { recursive: true });
+});
+
+/** Git Bash on Windows, sh elsewhere; undefined when not found. */
+function findShell(): string | undefined {
+  if (process.platform !== 'win32') {
+    return '/bin/sh';
+  }
+  const candidates = [process.env.ProgramFiles, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs')]
+    .filter((p): p is string => !!p)
+    .map((p) => path.join(p, 'Git', 'bin', 'bash.exe'));
+  return candidates.find((p) => fs.existsSync(p));
+}
+
+test('hook writes an event only while a window file was refreshed recently', () => {
+  const shell = findShell();
+  if (!shell) {
+    console.log('       (skipped: no shell found)');
+    return;
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-hook-'));
+  const root = path.join(dir, 'status-alerts');
+  const run = (): string[] => {
+    spawnSync(shell, ['-c', hookCommand('stop', 8192)], {
+      input: '{"session_id":"s","cwd":"/x"}',
+      env: { ...process.env, CLAUDE_CONFIG_DIR: dir.replace(/\\/g, '/') },
+    });
+    const events = path.join(root, 'events');
+    const names = fs.existsSync(events) ? fs.readdirSync(events) : [];
+    names.forEach((n) => fs.rmSync(path.join(events, n)));
+    return names;
+  };
+  const now = Math.floor(Date.now() / 1000);
+  const windows = path.join(root, 'windows');
+
+  assert.deepStrictEqual(run(), []); // no windows folder
+  fs.mkdirSync(windows, { recursive: true });
+  fs.writeFileSync(path.join(windows, '1-a'), `${now - 3600}\n`); // window gone for an hour
+  assert.deepStrictEqual(run(), []);
+  fs.writeFileSync(path.join(windows, '1-a'), String(Date.now())); // milliseconds, not a time in seconds
+  assert.deepStrictEqual(run(), []);
+  fs.writeFileSync(path.join(windows, '2-b'), `${now}\n`); // live window
+  const names = run();
+  assert.strictEqual(names.length, 1);
+  assert.match(names[0], /^\d+-\d+-stop\.json$/);
+  fs.rmSync(dir, { recursive: true });
+});
+
 
 console.log('alerts');
 
@@ -267,6 +350,7 @@ test('messages: built-in, French, custom with placeholders', () => {
   assert.strictEqual(message('done', 'en', 'Capy Planet', 0), 'Capy Planet is done.');
   assert.strictEqual(message('permission', 'fr', 'Capy Planet', 0), 'Capy Planet attend ta permission.');
   assert.strictEqual(message('doneAgents', 'fr', 'Musicae', 2, { doneAgents: '{project}: {count} agents' }), 'Musicae: 2 agents');
+  assert.strictEqual(message('done', 'en', "Price$$ $& $'", 0), "Price$$ $& $' is done.");
 });
 
 console.log('notifications');
@@ -284,10 +368,13 @@ test('toast XML is escaped and opens the project folder', () => {
   assert.ok(xml.includes('launch="vscode://file/C:/Users/henri/Documents/Projets/Capy%20Planet"'));
   assert.ok(xml.includes('<audio silent="true"/>'));
   assert.strictEqual(escapeXml("a'b"), 'a&apos;b');
+  assert.strictEqual(escapeXml('a\u0001b\tc'), 'ab\tc');
+  assert.strictEqual(escapeMarkup('R&D <b>'), 'R&amp;D &lt;b&gt;');
 });
 
 test('folder URI on macOS/Linux paths and stable tags', () => {
   assert.strictEqual(folderUri('cursor', '/home/h/My App'), 'cursor://file/home/h/My%20App');
+  assert.strictEqual(folderUri('vscode', 'C:\\Dev\\C#\\app?1'), 'vscode://file/C:/Dev/C%23/app%3F1');
   assert.strictEqual(toastTag('C:\\A'), toastTag('c:\\a'));
   assert.strictEqual(toastTag('C:\\A').length, 16);
 });

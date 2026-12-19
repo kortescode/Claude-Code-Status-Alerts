@@ -83,6 +83,8 @@ All commands are under `Status & Alerts for Claude Code` in the Command Palette:
 - **Nothing happens in a Claude Code session.** Hooks only apply to sessions started after they were installed: start a new session. The session folder must be open in the VS Code window (the folder itself or a subfolder).
 - **The dot stays on.** Run `Reset status`. Sessions closed without notice are forgotten after `staleMinutes`.
 - **No notification or voice.** Use `Test notification` and `Test voice`, and check that the window is not focused (`skipWhenFocused`) and that the turn lasted longer than `minTurnSeconds`.
+- **`CLAUDE_CONFIG_DIR`.** If you set it, set it for VS Code too, so the hooks and the extension use the same folder.
+- **Remote windows** (SSH, WSL, dev containers) are not supported yet.
 - **Anything else.** Run `Show log` and attach its output to an [issue](https://github.com/your-github-user/status-alerts/issues). The log only contains event kinds and short session ids.
 
 ## How it works

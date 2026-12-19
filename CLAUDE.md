@@ -9,7 +9,8 @@ Claude Code hooks (plugin/ or installed by the extension into ~/.claude/settings
    |  each hook: POSIX sh, writes the event payload to a file, nothing else
    v
 ~/.claude/status-alerts/events/<unix-seconds>-<pid>-<kind>.json   ($CLAUDE_CONFIG_DIR respected)
-~/.claude/status-alerts/windows/<pid>-<id>                         one per open VS Code window; hooks write nothing if empty
+~/.claude/status-alerts/windows/<pid>-<id>                         one per open VS Code window, holding the unix time it was last
+                                                                   refreshed (every minute); hooks write nothing unless one is under 5 min old
    |
    v
 VS Code extension (extension/)
@@ -19,7 +20,7 @@ VS Code extension (extension/)
    alerts.ts     pure: which channel alerts for an announcement (filters), message templates (en, fr)
    notify.ts     desktop notifications (Windows toast via PowerShell + WinRT, osascript, notify-send)
    voice.ts      speech (Windows modern voices via WinRT, SAPI fallback; say; spd-say/espeak)
-   installer.ts  adds/removes our hooks in ~/.claude/settings.json (backup first, only entries containing "status-alerts")
+   installer.ts  adds/removes/updates our hooks in ~/.claude/settings.json (backup first, atomic write, only entries containing HOOK_MARKER)
    hooks.ts      single source of the hook definitions (also used to generate plugin/hooks/hooks.json)
 ```
 
@@ -30,7 +31,8 @@ Key facts this design relies on (verified in docs or VS Code source):
 - Claude Code `Stop` and `SubagentStop` inputs carry `background_tasks` (entries with `type` and `status`); we count types `subagent`, `teammate`, `workflow` whose status is not finished. `SubagentStop` fires for nested agents too; `SubagentStart` does not fire for background agents, so we never count starts.
 - `UserPromptSubmit` also fires when a background agent reports back, so the title goes back to "working" then idle by itself.
 - Notification matcher values used: `permission_prompt`, `elicitation_dialog`, `elicitation_url_dialog`, `agent_needs_input`. StopFailure matchers map to ratelimit / auth / billing / error.
-- Hooks are `async` (except SessionEnd), `shell: "bash"` (Git Bash on Windows). Payloads are capped (8 KB, 256 KB for Stop/SubagentStop/Interrupt); `parsePayload` reads `session_id` and `cwd` even from a cut payload.
+- Hooks are `async` (except SessionEnd), `shell: "bash"` (Git Bash on Windows). They use shell built-ins plus `date`, `head`, `cat`, `mkdir`, `mv` only: on Windows, `find` and `sort` may resolve to unrelated System32 programs.
+- When a new version changes the hook commands, the extension replaces the installed ones at startup (`hookStatus().upToDate`). Payloads are capped (8 KB, 256 KB for Stop/SubagentStop/Interrupt); `parsePayload` reads `session_id` and `cwd` even from a cut payload.
 
 ## Decisions
 
@@ -47,7 +49,7 @@ Key facts this design relies on (verified in docs or VS Code source):
 ```
 cd extension
 npm install
-npm test                      # compiles, then runs out/test/state.test.js (state machine, parsing, installer, alerts, toast XML)
+npm test                      # compiles, then runs out/test/state.test.js (state machine, parsing, installer, hook shell command, alerts, toast XML)
 npm run package               # .vsix
 cd ..
 node scripts/build-plugin.js  # regenerate plugin/hooks/hooks.json and sync versions; run after changing hooks.ts or the version
@@ -70,6 +72,7 @@ Release: bump `version` in `extension/package.json`, add a CHANGELOG entry, run 
 - `Notification` hooks in the Claude Code VS Code extension (a bug report said they did not fire there in May 2026).
 - `configurationDefaults` for `window.title` taking effect.
 - macOS and Linux notifications and voice.
+- Remote windows (SSH, WSL, dev containers): the extension runs on the remote host there.
 
 ## Publishing checklist
 
