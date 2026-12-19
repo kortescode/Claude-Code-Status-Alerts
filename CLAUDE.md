@@ -82,7 +82,7 @@ Release: bump `version` in `extension/package.json`, add a CHANGELOG entry, run 
 - [ ] One week of real use on Windows; fix what comes up
 - [x] `node scripts/set-identity.js --github kortescode --publisher kortescode`
 - [x] Screenshots in `docs/images/` (taskbar, notification, picker), linked from the READMEs with https URLs; logo in `docs/logo.svg`
-- [ ] GitHub repo public, tag v0.2.0, release with the .vsix
-- [ ] VS Code Marketplace: publisher created, .vsix uploaded from the publisher portal
-- [ ] Open VSX (Cursor, VSCodium): Eclipse account, publisher agreement, `npx ovsx publish <vsix> -p <token>`
+- [x] GitHub repo public, tag v0.2.0, release with the .vsix; repo Website field set to the Marketplace page
+- [x] VS Code Marketplace: publisher created, .vsix uploaded from the publisher portal
+- [ ] Open VSX (Cursor, VSCodium): v0.2.0 uploaded, inactive until the `kortescode` namespace claim is approved (issue on EclipseFdn/open-vsx.org)
 - Claude Code plugin directory: not possible. Its validator (December 2026) accepts hooks, of any type, and scripts only from Verified organizations, and the plugin is only hooks. Users install the hooks from the extension, or from our own marketplace (`/plugin marketplace add kortescode/Claude-Code-Status-Alerts`).
