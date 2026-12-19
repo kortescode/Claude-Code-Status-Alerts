@@ -40,6 +40,8 @@ const pairs = [
   [`marketplace add ${current.github}/status-alerts`, `marketplace add ${next.github}/status-alerts`],
   [`githubusercontent.com/${current.github}/status-alerts`, `githubusercontent.com/${next.github}/status-alerts`],
   [`status-alerts@${current.github.toLowerCase()}`, `status-alerts@${next.github.toLowerCase()}`],
+  [`itemName=${current.publisher}.status-alerts`, `itemName=${next.publisher}.status-alerts`],
+  [`open-vsx.org/extension/${current.publisher}/status-alerts`, `open-vsx.org/extension/${next.publisher}/status-alerts`],
 ];
 
 let changes = 0;

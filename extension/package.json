@@ -103,7 +103,7 @@
       }
     ],
     "configuration": {
-      "title": "Status & Alerts",
+      "title": "Status & Alerts for Claude Code",
       "properties": {
         "statusAlerts.title.enabled": {
           "type": "boolean",
