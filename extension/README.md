@@ -41,7 +41,23 @@ See what Claude Code is doing without switching windows. Status & Alerts adds a 
    ![Choosing alerts: window title dot, status bar, desktop notification, voice](https://raw.githubusercontent.com/kortescode/Claude-Code-Status-Alerts/main/docs/images/picker.png)
 4. Start a new Claude Code session in a folder open in VS Code. Sessions that were already running do not see new hooks.
 
-The dot is placed at the start of the title, so it stays visible when the taskbar cuts long titles. If you set your own `window.title`, the extension offers to add `${claudeCodeStatus}` at the start. You can also place it yourself, for example `"window.title": "${claudeCodeStatus}${rootName}"`. To put it at the end instead, use `"${rootName}${claudeCodeStatus}"` and set `statusAlerts.title.prefix` to a space and `statusAlerts.title.suffix` to an empty string.
+### The window title
+
+The dot comes from the `${claudeCodeStatus}` variable in VS Code's `window.title` setting. It goes at the start of the title, so it stays visible when the taskbar cuts long titles. What to do depends on where your title is set:
+
+- **You never changed the title**: nothing to do. The extension adds `${claudeCodeStatus}` at the start of VS Code's default title.
+- **Your own title in your user settings** (`Preferences: Open User Settings (JSON)`): the extension offers to add `${claudeCodeStatus}` at the start. You can also add it yourself.
+- **A title for one project** in that project's `.vscode/settings.json`: this setting wins over your user settings, so the variable must be there too. The extension offers to add it in that file. To do it yourself:
+
+  ```json
+  {
+    "window.title": "${claudeCodeStatus}My Project"
+  }
+  ```
+
+  Put no space after `${claudeCodeStatus}`: the extension already adds one after the dot (`statusAlerts.title.suffix`). The text after the variable is also the project name used in notifications and spoken alerts, here "My Project". VS Code's own variables work too, for example `"${claudeCodeStatus}${rootName}"`.
+
+To put the dot at the end instead, use `"${rootName}${claudeCodeStatus}"` and set `statusAlerts.title.prefix` to a space and `statusAlerts.title.suffix` to an empty string.
 
 ## Requirements
 
