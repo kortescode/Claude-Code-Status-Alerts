@@ -331,7 +331,9 @@
             "bn",
             "pt",
             "ru",
-            "id"
+            "id",
+            "de",
+            "ja"
           ],
           "enumDescriptions": [
             "Notifications: VS Code display language. Voice on Windows: the voice's language; elsewhere the VS Code display language. English when the language is not built in.",
@@ -344,7 +346,9 @@
             "Bengali (বাংলা)",
             "Portuguese (Português)",
             "Russian (Русский)",
-            "Indonesian (Bahasa Indonesia)"
+            "Indonesian (Bahasa Indonesia)",
+            "German (Deutsch)",
+            "Japanese (日本語)"
           ],
           "default": "auto",
           "description": "Language of the built-in messages. A fixed language also picks a system voice of that language when no voice name is set.",

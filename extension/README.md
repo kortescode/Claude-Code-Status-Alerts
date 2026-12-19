@@ -19,7 +19,7 @@ main.py - Capy Planet - Visual Studio Code          Nothing running
 - **Permission tracking**: when Claude or a background agent asks for a permission, the dot turns orange, then goes back to blue once you answer.
 - **Status bar item** with the same information. Click it to choose your alerts.
 - **Desktop notifications** from your operating system. On Windows, clicking one brings back the VS Code window of that project, and a new notification replaces the previous one instead of piling up.
-- **Spoken announcements** (off by default) with the project name: "Capy Planet is done", "Capy Planet needs your permission". Built-in messages in ten languages: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian and Indonesian.
+- **Spoken announcements** (off by default) with the project name: "Capy Planet is done", "Capy Planet needs your permission". Built-in messages in twelve languages: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Indonesian, German and Japanese.
 - **Quiet when you are looking**: no notification or voice while the window is focused, no "done" alert for short turns, and optional quiet hours.
 - **Pick your alerts**: window title dot, status bar, notification and voice can each be switched on or off from `Status & Alerts for Claude Code: Choose alerts`.
 - **Fully configurable**: symbols, count format, which events alert on each channel, voice, language, speed, volume, custom messages.
@@ -67,7 +67,7 @@ If you set your own `window.title`, the extension offers to add `${claudeCodeSta
 | `statusAlerts.skipWhenFocused` | `true` | No notification or voice while this window is focused |
 | `statusAlerts.quietHours.from` / `to` | none | Hours without notification or voice, for example 23 to 8 |
 | `statusAlerts.repeatSeconds` | `20` | Do not repeat the same alert for a session within this time |
-| `statusAlerts.language` | `auto` | `auto` (VS Code language, or the voice's language on Windows), or `en`, `zh`, `hi`, `es`, `ar`, `fr`, `bn`, `pt`, `ru`, `id` |
+| `statusAlerts.language` | `auto` | `auto` (VS Code language, or the voice's language on Windows), or `en`, `zh`, `hi`, `es`, `ar`, `fr`, `bn`, `pt`, `ru`, `id`, `de`, `ja` |
 | `statusAlerts.projectName` | workspace name | Name used in alerts |
 | `statusAlerts.messages` | built in | Your own messages, with `{project}` and `{count}` |
 | `statusAlerts.agents.types` | subagent, teammate, workflow | Background task types counted as agents |

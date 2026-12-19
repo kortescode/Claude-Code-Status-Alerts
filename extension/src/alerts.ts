@@ -6,8 +6,8 @@ import type { Announcement } from './state';
 
 export type Category = 'done' | 'permission' | 'question' | 'error';
 
-/** Built-in message languages: the ten most spoken languages (Ethnologue 2025). */
-export const LANGUAGES = ['en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'id'] as const;
+/** Built-in message languages: the ten most spoken languages (Ethnologue 2025), plus German and Japanese. */
+export const LANGUAGES = ['en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'id', 'de', 'ja'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /**
@@ -134,6 +134,26 @@ export const MESSAGES: Record<Language, Record<Announcement, string>> = {
     auth: '{project}, masalah autentikasi.',
     billing: '{project}, masalah tagihan.',
     error: '{project}, terjadi kesalahan.',
+  },
+  de: {
+    done: '{project} ist fertig.',
+    doneAgents: '{project} ist fertig, Agenten laufen noch.',
+    permission: '{project} braucht Ihre Erlaubnis.',
+    question: '{project} hat eine Frage an Sie.',
+    ratelimit: '{project}, Nutzungslimit erreicht.',
+    auth: '{project}, Problem bei der Anmeldung.',
+    billing: '{project}, Problem bei der Abrechnung.',
+    error: '{project}, Fehler.',
+  },
+  ja: {
+    done: '{project} が完了しました。',
+    doneAgents: '{project} が完了しました。エージェントはまだ実行中です。',
+    permission: '{project} が許可を求めています。',
+    question: '{project} から質問があります。',
+    ratelimit: '{project}：利用上限に達しました。',
+    auth: '{project}：認証に問題があります。',
+    billing: '{project}：請求に問題があります。',
+    error: '{project}：エラーが発生しました。',
   },
 };
 

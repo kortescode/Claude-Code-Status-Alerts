@@ -354,8 +354,8 @@ test('messages: built-in, French, custom with placeholders', () => {
   assert.strictEqual(message('done', 'en', "Price$$ $& $'", 0), "Price$$ $& $' is done.");
 });
 
-test('ten built-in languages, each with every message and the project name', () => {
-  assert.strictEqual(LANGUAGES.length, 10);
+test('twelve built-in languages, each with every message and the project name', () => {
+  assert.strictEqual(LANGUAGES.length, 12);
   const keys = Object.keys(MESSAGES.en).sort();
   for (const lang of LANGUAGES) {
     assert.deepStrictEqual(Object.keys(MESSAGES[lang]).sort(), keys, lang);
@@ -373,7 +373,9 @@ test('language tags map to built-in languages', () => {
   assert.strictEqual(languageOf('zh-CN'), 'zh');
   assert.strictEqual(languageOf('fr-FR'), 'fr');
   assert.strictEqual(languageOf('in-ID'), 'id');
-  assert.strictEqual(languageOf('de'), undefined);
+  assert.strictEqual(languageOf('de-AT'), 'de');
+  assert.strictEqual(languageOf('ja'), 'ja');
+  assert.strictEqual(languageOf('it'), undefined);
   assert.strictEqual(languageOf(''), undefined);
 });
 
