@@ -23,6 +23,10 @@ See what Claude Code is doing without switching windows. A status dot in the VS 
 - **Quiet when you are looking**: no notification or voice while the window is focused (unless you have been away from it for a while), plus optional quiet hours.
 - **Local only**: no network access, no telemetry, nothing written to your projects.
 
+![Desktop notification: My Project needs your permission](https://raw.githubusercontent.com/kortescode/Claude-Code-Status-Alerts/main/docs/images/notification.png)
+
+![Choosing alerts: window title dot, status bar, desktop notification, voice](https://raw.githubusercontent.com/kortescode/Claude-Code-Status-Alerts/main/docs/images/picker.png)
+
 ## Install
 
 1. Install the extension:
