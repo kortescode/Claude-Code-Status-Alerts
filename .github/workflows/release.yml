@@ -1,0 +1,89 @@
+# Publishes the extension when its version changes on main (or when run by hand):
+# tests, .vsix, Open VSX (trusted publishing, no token), VS Code Marketplace (VSCE_PAT secret),
+# then the vX.Y.Z tag and GitHub release with the .vsix and the CHANGELOG section.
+# Versions already published are skipped, so running it again is safe.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [extension/package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write # create the tag and the GitHub release
+  id-token: write # Open VSX trusted publishing
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - name: Version
+        id: version
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "vsix=claude-code-status-alerts-$v.vsix" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" > /dev/null; then
+            echo "tagged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tagged=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test
+        run: |
+          npm ci
+          npm test
+
+      - name: Plugin versions in sync
+        run: |
+          node ../scripts/build-plugin.js
+          git diff --exit-code || { echo "::error::Run node scripts/build-plugin.js and commit the result."; exit 1; }
+
+      - name: Package
+        run: npx vsce package --out "${{ steps.version.outputs.vsix }}"
+
+      - name: Publish to Open VSX
+        run: npx --yes ovsx@1.5.0 publish "${{ steps.version.outputs.vsix }}" --trusted-publishing --skip-duplicate
+
+      - name: Publish to the VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then
+            echo "::warning::No VSCE_PAT secret: upload ${{ steps.version.outputs.vsix }} to the Marketplace by hand."
+            exit 0
+          fi
+          npx vsce publish --packagePath "${{ steps.version.outputs.vsix }}" --skip-duplicate
+
+      - name: GitHub release
+        if: steps.version.outputs.tagged == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="## $V" '$0 == v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          cat >> notes.md <<'EOF'
+
+          ## Install
+
+          - VS Code: [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=kortescode.claude-code-status-alerts)
+          - Cursor, VSCodium: [Open VSX](https://open-vsx.org/extension/kortescode/claude-code-status-alerts)
+          - Or download the `.vsix` below and run `Extensions: Install from VSIX...`.
+          EOF
+          gh release create "v$V" "${{ steps.version.outputs.vsix }}" --title "v$V" --notes-file notes.md --target "$GITHUB_SHA"
