@@ -1,0 +1,23 @@
+{
+  "name": "status-alerts",
+  "version": "0.2.0",
+  "description": "Hooks for the Status & Alerts VS Code extension: Claude Code status in the window title, background agent count and spoken announcements.",
+  "author": {
+    "name": "Henri Hardillier"
+  },
+  "homepage": "https://github.com/your-github-user/status-alerts",
+  "repository": "https://github.com/your-github-user/status-alerts",
+  "license": "MIT",
+  "keywords": [
+    "vscode",
+    "status",
+    "window title",
+    "notifications",
+    "voice",
+    "agents"
+  ],
+  "icon": ".claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/your-github-user/status-alerts#readme",
+  "supportUrl": "https://github.com/your-github-user/status-alerts/issues",
+  "privacyPolicyUrl": "https://github.com/your-github-user/status-alerts/blob/main/PRIVACY.md"
+}

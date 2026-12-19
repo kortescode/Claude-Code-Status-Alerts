@@ -1,0 +1,185 @@
+{
+  "description": "Status & Alerts: sends Claude Code events to the VS Code extension",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-session-start\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-prompt\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-permission\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "elicitation_dialog|elicitation_url_dialog|agent_needs_input",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-question\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-question\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-resume\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-stop\"; head -c 262144 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-interrupt\"; head -c 262144 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "matcher": "rate_limit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-failure-ratelimit\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "authentication_failed|oauth_org_not_allowed|cloud_credential_error",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-failure-auth\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "billing_error|account_on_hold",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-failure-billing\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "invalid_request|model_not_found|server_error|max_output_tokens|unknown",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-failure-error\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-subidle\"; head -c 262144 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; if [ -z \"$(ls -A \"$d/windows\" 2>/dev/null)\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$(date +%s)-$$-session-end\"; head -c 8192 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\""
+          }
+        ]
+      }
+    ]
+  }
+}

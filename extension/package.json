@@ -1,0 +1,404 @@
+{
+  "name": "status-alerts",
+  "displayName": "Status & Alerts for Claude Code",
+  "description": "See what Claude Code is doing from the taskbar: a status dot in the VS Code window title, background agent count, desktop notifications, status bar item and optional spoken announcements.",
+  "version": "0.2.0",
+  "publisher": "your-publisher-id",
+  "author": "Henri Hardillier",
+  "license": "MIT",
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-github-user/status-alerts"
+  },
+  "bugs": {
+    "url": "https://github.com/your-github-user/status-alerts/issues"
+  },
+  "homepage": "https://github.com/your-github-user/status-alerts#readme",
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude code",
+    "anthropic",
+    "agents",
+    "status",
+    "window title",
+    "notifications",
+    "text to speech"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "configurationDefaults": {
+      "window.title": "${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}${statusAlerts}"
+    },
+    "commands": [
+      {
+        "command": "statusAlerts.checkSetup",
+        "title": "Check setup",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.chooseAlerts",
+        "title": "Choose alerts (title, status bar, notification, voice)",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.installHooks",
+        "title": "Install Claude Code hooks",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.uninstallHooks",
+        "title": "Remove Claude Code hooks",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.addToTitle",
+        "title": "Add status to window title",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.testNotification",
+        "title": "Test notification",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.testVoice",
+        "title": "Test voice",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.toggleNotifications",
+        "title": "Toggle notifications",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.toggleVoice",
+        "title": "Toggle voice",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.reset",
+        "title": "Reset status",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.showLog",
+        "title": "Show log",
+        "category": "Status & Alerts"
+      },
+      {
+        "command": "statusAlerts.openSettings",
+        "title": "Open settings",
+        "category": "Status & Alerts"
+      }
+    ],
+    "configuration": {
+      "title": "Status & Alerts",
+      "properties": {
+        "statusAlerts.title.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Fill the `${statusAlerts}` window title variable. It is added to the default `#window.title#`; if you set your own title, add `${statusAlerts}` where you want the status.",
+          "order": 1
+        },
+        "statusAlerts.title.symbols": {
+          "type": "object",
+          "markdownDescription": "Symbol shown for each state. Any text or emoji works.",
+          "properties": {
+            "working": {
+              "type": "string",
+              "description": "Claude is working"
+            },
+            "agents": {
+              "type": "string",
+              "description": "Claude finished its turn, background agents are running"
+            },
+            "attention": {
+              "type": "string",
+              "description": "Claude waits for you (permission or question)"
+            },
+            "error": {
+              "type": "string",
+              "description": "The turn ended on an error (rate limit, authentication, billing...)"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "working": "🔵",
+            "agents": "🔵",
+            "attention": "🟠",
+            "error": "🔴"
+          },
+          "order": 2
+        },
+        "statusAlerts.title.agentCount": {
+          "type": "string",
+          "default": " ({count})",
+          "markdownDescription": "Text added after the symbol while background agents run. `{count}` is the number of agents. Empty to hide the count.",
+          "order": 3
+        },
+        "statusAlerts.title.prefix": {
+          "type": "string",
+          "default": " ",
+          "description": "Text placed before the symbol (nothing is shown when Claude is idle).",
+          "order": 4
+        },
+        "statusAlerts.statusBar.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the Claude status in the status bar.",
+          "order": 5
+        },
+        "statusAlerts.notifications.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a desktop notification. On Windows, clicking it brings back the VS Code window of the project.",
+          "order": 10
+        },
+        "statusAlerts.notifications.announce": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "done",
+              "permission",
+              "question",
+              "error"
+            ],
+            "enumDescriptions": [
+              "Claude finished a turn (only turns longer than statusAlerts.minTurnSeconds)",
+              "Claude or an agent needs a permission",
+              "Claude asks a question",
+              "The turn ended on an error"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "done",
+            "permission",
+            "question",
+            "error"
+          ],
+          "description": "Which events show a notification.",
+          "order": 11
+        },
+        "statusAlerts.notifications.sound": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play the system notification sound (muted automatically when the voice speaks the same alert).",
+          "order": 12
+        },
+        "statusAlerts.notifications.windowsAppId": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Windows only, advanced: AppUserModelID the notification is shown under. Empty uses Windows PowerShell, which is always available.",
+          "order": 13
+        },
+        "statusAlerts.voice.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Speak announcements with your system voice.",
+          "order": 20
+        },
+        "statusAlerts.voice.announce": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "done",
+              "permission",
+              "question",
+              "error"
+            ],
+            "enumDescriptions": [
+              "Claude finished a turn (only turns longer than statusAlerts.minTurnSeconds)",
+              "Claude or an agent needs a permission",
+              "Claude asks a question",
+              "The turn ended on an error"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "done",
+            "permission",
+            "question",
+            "error"
+          ],
+          "description": "Which events are spoken.",
+          "order": 21
+        },
+        "statusAlerts.voice.chime": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play a short system sound before the voice.",
+          "order": 22
+        },
+        "statusAlerts.voice.voiceName": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Voice name, or part of it (for example `Julie`, `Paul`, `Samantha`). Empty uses the system default voice (on Windows: Settings > Time & language > Speech).",
+          "order": 23
+        },
+        "statusAlerts.voice.rate": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0.5,
+          "maximum": 2,
+          "description": "Speech rate (1 = normal).",
+          "order": 24
+        },
+        "statusAlerts.voice.volume": {
+          "type": "number",
+          "default": 100,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Speech volume (0 to 100).",
+          "order": 25
+        },
+        "statusAlerts.minTurnSeconds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 0,
+          "description": "Notifications and voice: ignore the end of turns shorter than this (seconds).",
+          "order": 30
+        },
+        "statusAlerts.skipWhenFocused": {
+          "type": "boolean",
+          "default": true,
+          "description": "Notifications and voice: stay silent while this VS Code window is focused (you can already see it).",
+          "order": 31
+        },
+        "statusAlerts.quietHours.from": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
+          "minimum": 0,
+          "maximum": 23,
+          "description": "Notifications and voice: start of quiet hours (0 to 23). Leave empty for none.",
+          "order": 32
+        },
+        "statusAlerts.quietHours.to": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
+          "minimum": 0,
+          "maximum": 23,
+          "description": "Notifications and voice: end of quiet hours (0 to 23). Leave empty for none.",
+          "order": 33
+        },
+        "statusAlerts.repeatSeconds": {
+          "type": "number",
+          "default": 20,
+          "minimum": 0,
+          "description": "Notifications and voice: do not repeat the same alert for the same session within this many seconds.",
+          "order": 34
+        },
+        "statusAlerts.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "fr"
+          ],
+          "enumDescriptions": [
+            "Notifications: VS Code language. Voice on Windows: the voice's language; elsewhere the VS Code language.",
+            "English",
+            "French"
+          ],
+          "default": "auto",
+          "description": "Language of the built-in messages.",
+          "order": 35
+        },
+        "statusAlerts.projectName": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Project name used in notifications and voice. Empty uses the workspace name. Set it in the workspace settings to give a project its own name.",
+          "order": 36
+        },
+        "statusAlerts.messages": {
+          "type": "object",
+          "markdownDescription": "Custom messages for notifications and voice, replacing the built-in English and French ones. Placeholders: `{project}`, `{count}` (background agents).",
+          "properties": {
+            "done": {
+              "type": "string"
+            },
+            "doneAgents": {
+              "type": "string"
+            },
+            "permission": {
+              "type": "string"
+            },
+            "question": {
+              "type": "string"
+            },
+            "ratelimit": {
+              "type": "string"
+            },
+            "auth": {
+              "type": "string"
+            },
+            "billing": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "default": {},
+          "order": 37
+        },
+        "statusAlerts.agents.types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "subagent",
+            "teammate",
+            "workflow"
+          ],
+          "markdownDescription": "Background task types counted as agents. Add `shell` or `monitor` to count background commands too (a dev server would then keep the count up).",
+          "order": 40
+        },
+        "statusAlerts.staleMinutes": {
+          "type": "number",
+          "default": 120,
+          "minimum": 5,
+          "description": "Forget a session after this many minutes without any event (Claude Code closed without notice).",
+          "order": 50
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node ./out/test/state.test.js",
+    "package": "npm run compile && vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "~1.93.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.6.0"
+  },
+  "galleryBanner": {
+    "color": "#122040",
+    "theme": "dark"
+  }
+}

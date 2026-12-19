@@ -1,0 +1,24 @@
+{
+  "name": "your-github-user",
+  "owner": {
+    "name": "Henri Hardillier"
+  },
+  "metadata": {
+    "description": "Claude Code tools by Henri Hardillier"
+  },
+  "plugins": [
+    {
+      "name": "status-alerts",
+      "source": "./plugin",
+      "description": "Claude Code status in the VS Code window title, background agent count and spoken announcements (needs the Status & Alerts VS Code extension).",
+      "version": "0.2.0",
+      "category": "productivity",
+      "keywords": [
+        "vscode",
+        "status",
+        "notifications",
+        "voice"
+      ]
+    }
+  ]
+}

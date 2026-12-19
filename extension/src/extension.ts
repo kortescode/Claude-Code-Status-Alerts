@@ -1,0 +1,464 @@
+import * as path from 'path';
+import * as vscode from 'vscode';
+import { AlertSettings, CATEGORY, decideAlert, Language, message } from './alerts';
+import { EventWatcher, HookEvent, isInside } from './events';
+import { gitBashFound, hookStatus, installHooks, uninstallHooks } from './installer';
+import { notify } from './notify';
+import { Announcement, combine, newSession, Session, step, StepResult } from './state';
+import { speak } from './voice';
+
+const TITLE_VARIABLE = 'statusAlerts';
+const TITLE_CONTEXT_KEY = 'statusAlerts.title';
+const DEFAULT_TITLE = '${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}';
+
+let output: vscode.OutputChannel;
+let statusBar: vscode.StatusBarItem;
+const sessions = new Map<string, Session>();
+/** Folder of each session, for notification clicks. */
+const sessionFolders = new Map<string, string>();
+/** Last time each announcement was given, per session. */
+const lastGiven = new Map<string, number>();
+
+function cfg(): vscode.WorkspaceConfiguration {
+  return vscode.workspace.getConfiguration('statusAlerts');
+}
+
+function log(msg: string): void {
+  output?.appendLine(`[${new Date().toLocaleTimeString()}] ${msg}`);
+}
+
+function projectName(): string {
+  const custom = cfg().get<string>('projectName', '').trim();
+  if (custom) {
+    return custom;
+  }
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  return (vscode.workspace.name || (folder ? path.basename(folder.uri.fsPath) : 'Claude')).replace(/\s*\(Workspace\)$/i, '');
+}
+
+function folderFor(cwd: string): string | undefined {
+  return (vscode.workspace.workspaceFolders ?? []).find((f) => f.uri.scheme === 'file' && isInside(cwd, f.uri.fsPath))?.uri
+    .fsPath;
+}
+
+// ---------------------------------------------------------------- display
+
+function render(): void {
+  const status = combine(sessions.values());
+  const c = cfg();
+
+  // Window title variable
+  let title = '';
+  if (c.get<boolean>('title.enabled', true) && status.state !== 'idle') {
+    const symbols = c.get<Record<string, string>>('title.symbols', {});
+    const defaults: Record<string, string> = { working: '🔵', agents: '🔵', attention: '🟠', error: '🔴' };
+    const symbol = symbols[status.state] ?? defaults[status.state] ?? '';
+    title = c.get<string>('title.prefix', ' ') + symbol;
+    if (status.state === 'agents' && status.agents > 0) {
+      title += c.get<string>('title.agentCount', ' ({count})').replace('{count}', String(status.agents));
+    }
+  }
+  void vscode.commands.executeCommand('setContext', TITLE_CONTEXT_KEY, title);
+
+  // Status bar
+  if (!c.get<boolean>('statusBar.enabled', true) || sessions.size === 0) {
+    statusBar.hide();
+    return;
+  }
+  const text: Record<string, string> = {
+    idle: '$(check) Claude',
+    working: '$(sync~spin) Claude',
+    agents: `$(sync~spin) Claude: ${status.agents} agent${status.agents > 1 ? 's' : ''}`,
+    attention: '$(bell) Claude needs you',
+    error: '$(error) Claude error',
+  };
+  const tooltip: Record<string, string> = {
+    idle: 'Claude Code is idle',
+    working: 'Claude Code is working',
+    agents: 'Claude finished its turn, background agents are still running',
+    attention: 'Claude Code is waiting for you (permission or question)',
+    error: 'The last turn ended on an error',
+  };
+  statusBar.text = text[status.state];
+  statusBar.tooltip = `${tooltip[status.state]} (${sessions.size} session${sessions.size > 1 ? 's' : ''}). Click to choose alerts.`;
+  statusBar.backgroundColor =
+    status.state === 'error'
+      ? new vscode.ThemeColor('statusBarItem.errorBackground')
+      : status.state === 'attention'
+        ? new vscode.ThemeColor('statusBarItem.warningBackground')
+        : undefined;
+  statusBar.show();
+}
+
+// ---------------------------------------------------------------- alerts (voice + notification)
+
+function alertSettings(): AlertSettings {
+  const c = cfg();
+  const all = ['done', 'permission', 'question', 'error'];
+  return {
+    minTurnSeconds: c.get<number>('minTurnSeconds', 30),
+    skipWhenFocused: c.get<boolean>('skipWhenFocused', true),
+    quietFrom: c.get<number | null>('quietHours.from', null),
+    quietTo: c.get<number | null>('quietHours.to', null),
+    repeatSeconds: c.get<number>('repeatSeconds', 20),
+    voice: { enabled: c.get<boolean>('voice.enabled', false), announce: c.get<string[]>('voice.announce', all) },
+    notifications: {
+      enabled: c.get<boolean>('notifications.enabled', true),
+      announce: c.get<string[]>('notifications.announce', all),
+    },
+  };
+}
+
+function uiLanguage(): Language {
+  const setting = cfg().get<string>('language', 'auto');
+  if (setting === 'en' || setting === 'fr') {
+    return setting;
+  }
+  return vscode.env.language.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+/** Gives the alerts for an announcement. `force` skips every filter (test command). */
+function alert(a: Announcement, sessionId: string, count: number, turnSeconds?: number, force?: 'voice' | 'notification'): void {
+  const c = cfg();
+  const key = `${sessionId}:${a}`;
+  const decision = force
+    ? { voice: force === 'voice', notification: force === 'notification' }
+    : decideAlert(
+        a,
+        {
+          turnSeconds,
+          focused: vscode.window.state.focused,
+          hour: new Date().getHours(),
+          now: Date.now(),
+          lastGiven: lastGiven.get(key),
+        },
+        alertSettings(),
+      );
+  if ('skipped' in decision && decision.skipped) {
+    log(`Alert ${a} skipped: ${decision.skipped}`);
+    return;
+  }
+  if (!decision.voice && !decision.notification) {
+    return;
+  }
+  lastGiven.set(key, Date.now());
+
+  const project = projectName();
+  const overrides = c.get<Record<string, string>>('messages', {});
+  const languageSetting = c.get<string>('language', 'auto');
+  const isError = CATEGORY[a] === 'error';
+
+  if (decision.notification) {
+    const folder = sessionFolders.get(sessionId) ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
+    log(`Notification: ${a}`);
+    void notify({
+      title: 'Claude Code',
+      body: message(a, uiLanguage(), project, count, overrides),
+      folder,
+      uriScheme: vscode.env.uriScheme,
+      // The voice brings its own chime: avoid two sounds at once
+      sound: c.get<boolean>('notifications.sound', true) && !decision.voice,
+      windowsAppId: c.get<string>('notifications.windowsAppId', ''),
+    }).then((ok) => {
+      if (!ok) {
+        log('Notification could not be shown');
+      }
+    });
+  }
+
+  if (decision.voice) {
+    log(`Voice: ${a}`);
+    void speak({
+      textEn: message(a, 'en', project, count, overrides),
+      textFr: message(a, 'fr', project, count, overrides),
+      language: languageSetting === 'en' || languageSetting === 'fr' ? languageSetting : 'auto',
+      uiLanguage: vscode.env.language,
+      voiceName: c.get<string>('voice.voiceName', ''),
+      rate: c.get<number>('voice.rate', 1),
+      volume: c.get<number>('voice.volume', 100),
+      chime: c.get<boolean>('voice.chime', true),
+      isError,
+    });
+  }
+}
+
+// ---------------------------------------------------------------- events
+
+function handle(e: HookEvent): void {
+  const id = e.sessionId || 'unknown';
+  let s = sessions.get(id);
+  if (!s) {
+    s = newSession(id, e.time);
+    sessions.set(id, s);
+  }
+  const folder = folderFor(e.cwd);
+  if (folder) {
+    sessionFolders.set(id, folder);
+  }
+  const agentTypes = cfg().get<string[]>('agents.types', ['subagent', 'teammate', 'workflow']);
+  const res: StepResult = step(s, e.kind, e.payload, Date.now(), agentTypes);
+  log(`${e.kind} -> ${s.state}${s.state === 'agents' ? ` (${s.agents})` : ''} [${id.slice(0, 8)}]`);
+
+  if (res.ended) {
+    sessions.delete(id);
+    sessionFolders.delete(id);
+  }
+  render();
+  if (res.announce) {
+    alert(res.announce, id, s.agents, res.turnSeconds);
+  }
+}
+
+/** Forgets sessions silent for too long (Claude Code closed without SessionEnd). */
+function sweepStale(): void {
+  const maxAge = cfg().get<number>('staleMinutes', 120) * 60_000;
+  let changed = false;
+  for (const [id, s] of sessions) {
+    if (Date.now() - s.lastEvent > maxAge) {
+      sessions.delete(id);
+      sessionFolders.delete(id);
+      changed = true;
+    }
+  }
+  if (changed) {
+    render();
+  }
+}
+
+// ---------------------------------------------------------------- choosing alerts
+
+async function chooseAlerts(): Promise<boolean> {
+  const c = cfg();
+  const items: (vscode.QuickPickItem & { setting: string })[] = [
+    { label: '$(symbol-color) Window title dot', description: '🔵 🟠 🔴 at the end of the title, visible from the taskbar', setting: 'title.enabled' },
+    { label: '$(layout-statusbar) Status bar', description: 'Claude status at the bottom of the window', setting: 'statusBar.enabled' },
+    { label: '$(bell) Desktop notification', description: 'Notification from your OS; click it to come back to the project', setting: 'notifications.enabled' },
+    { label: '$(unmute) Voice', description: '"Capy Planet is done", spoken by your system voice', setting: 'voice.enabled' },
+  ];
+  const defaults: Record<string, boolean> = {
+    'title.enabled': true,
+    'statusBar.enabled': true,
+    'notifications.enabled': true,
+    'voice.enabled': false,
+  };
+  const qp = vscode.window.createQuickPick<(typeof items)[number]>();
+  qp.title = 'Status & Alerts: how should Claude Code alert you?';
+  qp.placeholder = 'Tick the alerts you want, then press Enter';
+  qp.canSelectMany = true;
+  qp.items = items;
+  qp.selectedItems = items.filter((i) => c.get<boolean>(i.setting, defaults[i.setting]));
+  const picked = await new Promise<readonly (typeof items)[number][] | undefined>((resolve) => {
+    qp.onDidAccept(() => {
+      resolve(qp.selectedItems);
+      qp.hide();
+    });
+    qp.onDidHide(() => resolve(undefined));
+    qp.show();
+  });
+  qp.dispose();
+  if (!picked) {
+    return false;
+  }
+  for (const i of items) {
+    await c.update(i.setting, picked.includes(i), vscode.ConfigurationTarget.Global);
+  }
+  void vscode.window.showInformationMessage(
+    `Status & Alerts alerts: ${picked.length ? picked.map((p) => p.label.replace(/\$\([^)]+\)\s*/, '')).join(', ') : 'none'}.`,
+  );
+  return true;
+}
+
+// ---------------------------------------------------------------- setup prompts
+
+async function checkHooks(ctx: vscode.ExtensionContext, interactive: boolean): Promise<void> {
+  const st = hookStatus();
+  if (st.error) {
+    void vscode.window.showWarningMessage(`Status & Alerts could not read ~/.claude/settings.json: ${st.error}`);
+    return;
+  }
+  if (st.installed && st.pluginEnabled) {
+    const pick = await vscode.window.showWarningMessage(
+      'Status & Alerts hooks are installed twice (in settings.json and through the Claude Code plugin). Remove the copy in settings.json?',
+      'Remove',
+      'Keep both',
+    );
+    if (pick === 'Remove') {
+      await runUninstall();
+    }
+    return;
+  }
+  if (st.installed || st.pluginEnabled) {
+    if (interactive) {
+      void vscode.window.showInformationMessage(
+        st.installed ? 'Status & Alerts hooks are installed.' : 'Status & Alerts hooks come from the Claude Code plugin.',
+      );
+    }
+    return;
+  }
+  if (!interactive && ctx.globalState.get<boolean>('hooksPromptDismissed')) {
+    return;
+  }
+  const pick = await vscode.window.showInformationMessage(
+    'Status & Alerts needs Claude Code hooks to know what Claude is doing. Add them to ~/.claude/settings.json? (A backup is kept.)',
+    'Install hooks',
+    'I use the plugin',
+    'Not now',
+  );
+  if (pick === 'Install hooks') {
+    await runInstall();
+  } else if (pick === 'I use the plugin') {
+    await ctx.globalState.update('hooksPromptDismissed', true);
+    void vscode.window.showInformationMessage(
+      'In Claude Code: /plugin marketplace add your-github-user/status-alerts then /plugin install status-alerts@your-github-user',
+    );
+  } else if (pick === 'Not now') {
+    await ctx.globalState.update('hooksPromptDismissed', true);
+  }
+}
+
+async function runInstall(): Promise<void> {
+  if (!gitBashFound()) {
+    void vscode.window.showWarningMessage(
+      'Status & Alerts hooks run in Git Bash, which was not found. Install Git for Windows (https://git-scm.com) so Claude Code can run them.',
+    );
+  }
+  try {
+    installHooks();
+    void vscode.window.showInformationMessage('Status & Alerts hooks installed. They apply to Claude Code sessions started from now on.');
+    log('Hooks installed');
+  } catch (e) {
+    void vscode.window.showErrorMessage(`Status & Alerts could not install the hooks: ${String(e)}`);
+  }
+}
+
+async function runUninstall(): Promise<void> {
+  try {
+    uninstallHooks();
+    void vscode.window.showInformationMessage('Status & Alerts hooks removed from ~/.claude/settings.json.');
+    log('Hooks removed');
+  } catch (e) {
+    void vscode.window.showErrorMessage(`Status & Alerts could not remove the hooks: ${String(e)}`);
+  }
+}
+
+async function checkTitle(ctx: vscode.ExtensionContext, interactive: boolean): Promise<void> {
+  if (!cfg().get<boolean>('title.enabled', true)) {
+    return;
+  }
+  const win = vscode.workspace.getConfiguration('window');
+  const current = win.get<string>('title', DEFAULT_TITLE);
+  if (current.includes(`\${${TITLE_VARIABLE}}`)) {
+    if (interactive) {
+      void vscode.window.showInformationMessage('Your window title already shows the Claude status.');
+    }
+    return;
+  }
+  if (!interactive && ctx.globalState.get<boolean>('titlePromptDismissed')) {
+    return;
+  }
+  const pick = await vscode.window.showInformationMessage(
+    'Your window.title setting does not include the Claude status. Add ${statusAlerts} at the end?',
+    'Add',
+    'Not now',
+  );
+  if (pick === 'Add') {
+    const inspected = win.inspect<string>('title');
+    const target =
+      inspected?.workspaceValue !== undefined ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global;
+    await win.update('title', `${current}\${${TITLE_VARIABLE}}`, target);
+  } else if (pick === 'Not now') {
+    await ctx.globalState.update('titlePromptDismissed', true);
+  }
+}
+
+async function firstRun(ctx: vscode.ExtensionContext): Promise<void> {
+  await checkHooks(ctx, false);
+  if (!ctx.globalState.get<boolean>('alertsChosen')) {
+    const pick = await vscode.window.showInformationMessage(
+      'Status & Alerts: choose how Claude Code alerts you (window title dot, status bar, desktop notification, voice).',
+      'Choose',
+      'Keep defaults',
+    );
+    if (pick === 'Choose') {
+      await chooseAlerts();
+    }
+    if (pick) {
+      await ctx.globalState.update('alertsChosen', true);
+    }
+  }
+  await checkTitle(ctx, false);
+}
+
+// ---------------------------------------------------------------- activation
+
+let watcher: EventWatcher | undefined;
+
+export function activate(ctx: vscode.ExtensionContext): void {
+  output = vscode.window.createOutputChannel('Status & Alerts');
+  statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
+  statusBar.command = 'statusAlerts.chooseAlerts';
+  ctx.subscriptions.push(output, statusBar);
+
+  // ${statusAlerts} variable for window.title (VS Code 1.93+)
+  void vscode.commands.executeCommand('setContext', TITLE_CONTEXT_KEY, '');
+  vscode.commands.executeCommand('registerWindowTitleVariable', TITLE_VARIABLE, TITLE_CONTEXT_KEY).then(undefined, (e) =>
+    log(`registerWindowTitleVariable failed: ${String(e)}`),
+  );
+
+  watcher = new EventWatcher((cwd) => folderFor(cwd) !== undefined, handle, log);
+  try {
+    watcher.start();
+  } catch (e) {
+    log(`Could not start the event watcher: ${String(e)}`);
+  }
+  const sweep = setInterval(sweepStale, 60_000);
+  ctx.subscriptions.push({ dispose: () => clearInterval(sweep) }, { dispose: () => watcher?.dispose() });
+
+  ctx.subscriptions.push(
+    vscode.commands.registerCommand('statusAlerts.chooseAlerts', chooseAlerts),
+    vscode.commands.registerCommand('statusAlerts.installHooks', runInstall),
+    vscode.commands.registerCommand('statusAlerts.uninstallHooks', runUninstall),
+    vscode.commands.registerCommand('statusAlerts.checkSetup', async () => {
+      await checkHooks(ctx, true);
+      await checkTitle(ctx, true);
+    }),
+    vscode.commands.registerCommand('statusAlerts.addToTitle', () => checkTitle(ctx, true)),
+    vscode.commands.registerCommand('statusAlerts.testVoice', () => alert('done', 'test', 0, undefined, 'voice')),
+    vscode.commands.registerCommand('statusAlerts.testNotification', () =>
+      alert('permission', 'test', 0, undefined, 'notification'),
+    ),
+    vscode.commands.registerCommand('statusAlerts.toggleVoice', async () => {
+      const on = !cfg().get<boolean>('voice.enabled', false);
+      await cfg().update('voice.enabled', on, vscode.ConfigurationTarget.Global);
+      void vscode.window.showInformationMessage(`Status & Alerts voice ${on ? 'on' : 'off'}.`);
+    }),
+    vscode.commands.registerCommand('statusAlerts.toggleNotifications', async () => {
+      const on = !cfg().get<boolean>('notifications.enabled', true);
+      await cfg().update('notifications.enabled', on, vscode.ConfigurationTarget.Global);
+      void vscode.window.showInformationMessage(`Status & Alerts notifications ${on ? 'on' : 'off'}.`);
+    }),
+    vscode.commands.registerCommand('statusAlerts.reset', () => {
+      sessions.clear();
+      sessionFolders.clear();
+      render();
+    }),
+    vscode.commands.registerCommand('statusAlerts.showLog', () => output.show()),
+    vscode.commands.registerCommand('statusAlerts.openSettings', () =>
+      vscode.commands.executeCommand('workbench.action.openSettings', 'statusAlerts'),
+    ),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('statusAlerts')) {
+        render();
+      }
+    }),
+  );
+
+  render();
+  void firstRun(ctx);
+  log('Status & Alerts started');
+}
+
+export function deactivate(): void {
+  watcher?.dispose();
+  watcher = undefined;
+}

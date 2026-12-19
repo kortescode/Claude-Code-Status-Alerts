@@ -1,0 +1,82 @@
+# Status & Alerts for Claude Code
+
+Shows what Claude Code is doing, outside the Claude Code panel: a status dot in the VS Code window title (visible from the Windows taskbar, macOS Dock menu, window switchers), the number of background agents still running, a status bar item, desktop notifications and optional spoken announcements. Author: Henri Hardillier. Licence: MIT.
+
+## Architecture
+
+```
+Claude Code hooks (plugin/ or installed by the extension into ~/.claude/settings.json)
+   |  each hook: POSIX sh, writes the event payload to a file, nothing else
+   v
+~/.claude/status-alerts/events/<unix-seconds>-<pid>-<kind>.json   ($CLAUDE_CONFIG_DIR respected)
+~/.claude/status-alerts/windows/<pid>-<id>                         one per open VS Code window; hooks write nothing if empty
+   |
+   v
+VS Code extension (extension/)
+   events.ts     watches the folder, claims files by rename (one window per event), routes by cwd -> workspace folder
+   state.ts      pure state machine per session: idle | working | agents(N) | attention | error
+   extension.ts  combines sessions per window, sets the ${statusAlerts} title variable, status bar, alerts
+   alerts.ts     pure: which channel alerts for an announcement (filters), message templates (en, fr)
+   notify.ts     desktop notifications (Windows toast via PowerShell + WinRT, osascript, notify-send)
+   voice.ts      speech (Windows modern voices via WinRT, SAPI fallback; say; spd-say/espeak)
+   installer.ts  adds/removes our hooks in ~/.claude/settings.json (backup first, only entries containing "status-alerts")
+   hooks.ts      single source of the hook definitions (also used to generate plugin/hooks/hooks.json)
+```
+
+Key facts this design relies on (verified in docs or VS Code source):
+
+- VS Code 1.93+ command `registerWindowTitleVariable(name, contextKey)`: the title template uses `${name}`, the value is the context key, per window. We register `statusAlerts` bound to context key `statusAlerts.title`.
+- `package.json` `configurationDefaults` appends `${statusAlerts}` to the default `window.title`. Users with their own title get a prompt to add it.
+- Claude Code `Stop` and `SubagentStop` inputs carry `background_tasks` (entries with `type` and `status`); we count types `subagent`, `teammate`, `workflow` whose status is not finished. `SubagentStop` fires for nested agents too; `SubagentStart` does not fire for background agents, so we never count starts.
+- `UserPromptSubmit` also fires when a background agent reports back, so the title goes back to "working" then idle by itself.
+- Notification matcher values used: `permission_prompt`, `elicitation_dialog`, `elicitation_url_dialog`, `agent_needs_input`. StopFailure matchers map to ratelimit / auth / billing / error.
+- Hooks are `async` (except SessionEnd), `shell: "bash"` (Git Bash on Windows). Payloads are capped (8 KB, 256 KB for Stop/SubagentStop/Interrupt); `parsePayload` reads `session_id` and `cwd` even from a cut payload.
+
+## Decisions
+
+- One public monorepo: extension, plugin and marketplace together, so the hooks are generated from one source.
+- Published under Henri Hardillier's own name. Product name "Status & Alerts for Claude Code": descriptive on purpose (title dot, status bar, notifications, voice), ids `status-alerts`.
+- Plugin and marketplace names must not start with `claude-` (reserved by the plugin directory validator). The "... for Claude Code" display name keeps it findable without implying it is an Anthropic product; READMEs say it is not affiliated.
+- Marketplace name (in `.claude-plugin/marketplace.json`) = the GitHub user, so installs read `status-alerts@<github-user>`.
+- Defaults: title dot, status bar and notifications on; voice off (opt-in). A first-run picker lets users choose.
+- Keep-awake is out of scope (users can install the separate `claude-keep-awake` plugin).
+- Nothing is ever written to users' projects.
+
+## Commands
+
+```
+cd extension
+npm install
+npm test                      # compiles, then runs out/test/state.test.js (state machine, parsing, installer, alerts, toast XML)
+npm run package               # .vsix
+cd ..
+node scripts/build-plugin.js  # regenerate plugin/hooks/hooks.json and sync versions; run after changing hooks.ts or the version
+claude plugin validate ./plugin && claude plugin validate .
+node scripts/set-identity.js --github <user> --publisher <id>   # replace GitHub user and VS Code publisher everywhere
+```
+
+Release: bump `version` in `extension/package.json`, add a CHANGELOG entry, run `npm test`, `node scripts/build-plugin.js`, package, commit, tag `vX.Y.Z`, attach the `.vsix` to the GitHub release.
+
+## Conventions
+
+- TypeScript strict, no runtime dependencies. Keep pure logic in `state.ts` and `alerts.ts` and cover it in `src/test/state.test.ts`.
+- User-facing text in English (British spelling), built-in spoken/notification messages in English and French. No em dashes in docs.
+- Never print or log hook payload content beyond the event kind and session id prefix.
+
+## Not yet verified on a real machine
+
+- Windows toast click focusing the right VS Code window (`vscode://file/<folder>`).
+- WinRT voice path (Julie, Paul) versus the SAPI fallback.
+- `Notification` hooks in the Claude Code VS Code extension (a bug report said they did not fire there in May 2026).
+- `configurationDefaults` for `window.title` taking effect.
+- macOS and Linux notifications and voice.
+
+## Publishing checklist
+
+- [ ] One week of real use on Windows; fix what comes up
+- [ ] `node scripts/set-identity.js --github <user> --publisher <id>`
+- [ ] Screenshots or a GIF in `docs/images/`, linked from `extension/README.md` with https URLs
+- [ ] GitHub repo public, tag v0.2.0, release with the .vsix
+- [ ] VS Code Marketplace: publisher created, .vsix uploaded from the publisher portal
+- [ ] Open VSX (Cursor, VSCodium): Eclipse account, publisher agreement, `npx ovsx publish <vsix> -p <token>`
+- [ ] Claude Code community marketplace: submit via https://platform.claude.com/plugins/submit
