@@ -5,12 +5,12 @@ See what Claude Code is doing without switching windows. A status dot in the VS 
 ![Windows taskbar: each VS Code window shows its Claude Code status before its title](https://raw.githubusercontent.com/kortescode/status-alerts/main/docs/images/taskbar.png)
 
 ```
-🔵 main.py - Capy Planet - Visual Studio Code       Claude is working
-🔵(2) main.py - Capy Planet - Visual Studio Code    Claude is done, 2 background agents or commands still running
-🟠 main.py - Capy Planet - Visual Studio Code       Claude needs you (permission or question)
-🔴 main.py - Capy Planet - Visual Studio Code       The turn ended on an error (rate limit, authentication...)
-⚪(1) main.py - Capy Planet - Visual Studio Code    Claude is done, 1 background command still running (a dev server...)
-⚪ main.py - Capy Planet - Visual Studio Code       Claude is idle (the extension is active in this window)
+🔵 main.py - My Project - Visual Studio Code       Claude is working
+🔵(2) main.py - My Project - Visual Studio Code    Claude is done, 2 background agents or commands still running
+🟠 main.py - My Project - Visual Studio Code       Claude needs you (permission or question)
+🔴 main.py - My Project - Visual Studio Code       The turn ended on an error (rate limit, authentication...)
+⚪(1) main.py - My Project - Visual Studio Code    Claude is done, 1 background command still running (a dev server...)
+⚪ main.py - My Project - Visual Studio Code       Claude is idle (the extension is active in this window)
 ```
 
 ## Features
@@ -19,15 +19,15 @@ See what Claude Code is doing without switching windows. A status dot in the VS 
 - **Background count** of the agents and commands still running once Claude is done. It goes down as agents finish, including agents started by other agents.
 - **Status bar item** with the same information.
 - **Desktop notifications** from your operating system. On Windows, clicking one brings back the VS Code window of that project.
-- **Spoken announcements** (off by default), such as "Capy Planet is done", with built-in messages in twelve languages.
+- **Spoken announcements** (off by default), such as "My Project is done", with built-in messages in twelve languages.
 - **Quiet when you are looking**: no notification or voice while the window is focused (unless you have been away from it for a while), plus optional quiet hours.
 - **Local only**: no network access, no telemetry, nothing written to your projects.
 
 ## Install
 
 1. Install the extension:
-   - VS Code: [Status & Alerts for Claude Code](https://marketplace.visualstudio.com/items?itemName=kortescode.status-alerts) on the Visual Studio Marketplace.
-   - Cursor, VSCodium and other editors using Open VSX: [Open VSX](https://open-vsx.org/extension/kortescode/status-alerts).
+   - VS Code: [Status & Alerts for Claude Code](https://marketplace.visualstudio.com/items?itemName=kortescode.claude-code-status-alerts) on the Visual Studio Marketplace.
+   - Cursor, VSCodium and other editors using Open VSX: [Open VSX](https://open-vsx.org/extension/kortescode/claude-code-status-alerts).
    - Or download the `.vsix` from the [latest release](https://github.com/kortescode/status-alerts/releases/latest) and run `Extensions: Install from VSIX...`.
 2. Accept the extension's offer to install the Claude Code hooks, or add them as a Claude Code plugin instead:
    ```

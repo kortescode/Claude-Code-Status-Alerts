@@ -5,12 +5,12 @@ See what Claude Code is doing without switching windows. Status & Alerts adds a 
 ![Windows taskbar: each VS Code window shows its Claude Code status before its title](https://raw.githubusercontent.com/kortescode/status-alerts/main/docs/images/taskbar.png)
 
 ```
-🔵 main.py - Capy Planet - Visual Studio Code       Claude is working
-🔵(2) main.py - Capy Planet - Visual Studio Code    Claude is done, 2 background agents or commands still running
-🟠 main.py - Capy Planet - Visual Studio Code       Claude needs you (permission or question)
-🔴 main.py - Capy Planet - Visual Studio Code       The turn ended on an error (rate limit, authentication...)
-⚪(1) main.py - Capy Planet - Visual Studio Code    Claude is done, 1 background command still running (a dev server...)
-⚪ main.py - Capy Planet - Visual Studio Code       Claude is idle (the extension is active in this window)
+🔵 main.py - My Project - Visual Studio Code       Claude is working
+🔵(2) main.py - My Project - Visual Studio Code    Claude is done, 2 background agents or commands still running
+🟠 main.py - My Project - Visual Studio Code       Claude needs you (permission or question)
+🔴 main.py - My Project - Visual Studio Code       The turn ended on an error (rate limit, authentication...)
+⚪(1) main.py - My Project - Visual Studio Code    Claude is done, 1 background command still running (a dev server...)
+⚪ main.py - My Project - Visual Studio Code       Claude is idle (the extension is active in this window)
 ```
 
 ## Features
@@ -21,12 +21,12 @@ See what Claude Code is doing without switching windows. Status & Alerts adds a 
 - **Permission tracking**: when Claude or a background agent asks for a permission, the dot turns orange, then goes back to blue once you answer.
 - **Status bar item** with the same information. Click it to choose your alerts.
 - **Desktop notifications** from your operating system. On Windows, clicking one brings back the VS Code window of that project, and a new notification replaces the previous one instead of piling up.
-- **Spoken announcements** (off by default) with the project name: "Capy Planet is done", "Capy Planet needs your permission". Built-in messages in twelve languages: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Indonesian, German and Japanese.
+- **Spoken announcements** (off by default) with the project name: "My Project is done", "My Project needs your permission". Built-in messages in twelve languages: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Indonesian, German and Japanese.
 - **Quiet when you are looking**: no notification or voice while the window is focused (unless you have not touched it for 5 minutes), no "done" alert for short turns, and optional quiet hours.
 - **Pick your alerts**: window title dot, status bar, notification and voice can each be switched on or off from `Status & Alerts for Claude Code: Choose alerts`.
 - **Fully configurable**: symbols, count format, which events alert on each channel, voice, language, speed, volume, custom messages.
 
-![Desktop notification: Capy Planet needs your permission](https://raw.githubusercontent.com/kortescode/status-alerts/main/docs/images/notification.png)
+![Desktop notification: My Project needs your permission](https://raw.githubusercontent.com/kortescode/status-alerts/main/docs/images/notification.png)
 
 ## Getting started
 

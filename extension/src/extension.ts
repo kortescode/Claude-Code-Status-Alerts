@@ -255,7 +255,7 @@ async function chooseAlerts(): Promise<boolean> {
     { label: '$(symbol-color) Window title dot', description: '⚪ 🔵 🟠 🔴 at the start of the title, visible from the taskbar', setting: 'title.enabled' },
     { label: '$(layout-statusbar) Status bar', description: 'Claude status at the bottom of the window', setting: 'statusBar.enabled' },
     { label: '$(bell) Desktop notification', description: 'OS notification; on Windows, click it to return to the project', setting: 'notifications.enabled' },
-    { label: '$(unmute) Voice', description: '"Capy Planet is done", spoken by your system voice', setting: 'voice.enabled' },
+    { label: '$(unmute) Voice', description: '"My Project is done", spoken by your system voice', setting: 'voice.enabled' },
   ];
   const defaults: Record<string, boolean> = {
     'title.enabled': true,

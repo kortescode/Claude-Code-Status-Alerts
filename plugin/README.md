@@ -6,7 +6,7 @@ The plugin only reports events. Each hook writes the event to a small file in `~
 
 ## Install
 
-1. Install the [Status & Alerts for Claude Code](https://marketplace.visualstudio.com/items?itemName=kortescode.status-alerts) extension in VS Code (or from [Open VSX](https://open-vsx.org/extension/kortescode/status-alerts) for Cursor and VSCodium). When it offers to install the hooks, choose "I use the plugin".
+1. Install the [Status & Alerts for Claude Code](https://marketplace.visualstudio.com/items?itemName=kortescode.claude-code-status-alerts) extension in VS Code (or from [Open VSX](https://open-vsx.org/extension/kortescode/claude-code-status-alerts) for Cursor and VSCodium). When it offers to install the hooks, choose "I use the plugin".
 2. In Claude Code:
    ```
    /plugin marketplace add kortescode/status-alerts

@@ -421,8 +421,8 @@ test('quiet hours across midnight and same-day ranges', () => {
 });
 
 test('messages: built-in, French, custom with placeholders', () => {
-  assert.strictEqual(message('done', 'en', 'Capy Planet', 0), 'Capy Planet is done.');
-  assert.strictEqual(message('permission', 'fr', 'Capy Planet', 0), 'Capy Planet attend votre permission.');
+  assert.strictEqual(message('done', 'en', 'My Project', 0), 'My Project is done.');
+  assert.strictEqual(message('permission', 'fr', 'My Project', 0), 'My Project attend votre permission.');
   assert.strictEqual(message('doneAgents', 'fr', 'Musicae', 2, { doneAgents: '{project}: {count} agents' }), 'Musicae: 2 agents');
   assert.strictEqual(message('done', 'en', "Price$$ $& $'", 0), "Price$$ $& $' is done.");
 });
@@ -445,7 +445,7 @@ test('project name from a window.title template', () => {
   assert.strictEqual(nameFromTitle('Musicae${claudeCodeStatus}'), 'Musicae');
   assert.strictEqual(nameFromTitle('${claudeCodeStatus}Musicae'), 'Musicae');
   assert.strictEqual(nameFromTitle('Musicae - ${activeEditorShort}${separator}${rootName}${claudeCodeStatus}'), 'Musicae');
-  assert.strictEqual(nameFromTitle('${activeEditorShort} | Capy Planet'), 'Capy Planet');
+  assert.strictEqual(nameFromTitle('${activeEditorShort} | My Project'), 'My Project');
   assert.strictEqual(nameFromTitle('${dirty}${activeEditorShort}${separator}${rootName}${claudeCodeStatus}'), undefined);
   assert.strictEqual(nameFromTitle(''), undefined);
   assert.strictEqual(nameFromTitle(undefined), undefined);
@@ -481,13 +481,13 @@ test('toast XML is escaped and opens the project folder', () => {
   const xml = toastXml({
     title: 'Claude Code',
     body: 'R&D <test> "ok"',
-    folder: 'C:\\Users\\henri\\Documents\\Projets\\Capy Planet',
+    folder: 'C:\\Users\\henri\\Documents\\Projets\\My Project',
     uriScheme: 'vscode',
     sound: false,
     windowsAppId: '',
   });
   assert.ok(xml.includes('R&amp;D &lt;test&gt; &quot;ok&quot;'));
-  assert.ok(xml.includes('launch="vscode://file/C:/Users/henri/Documents/Projets/Capy%20Planet"'));
+  assert.ok(xml.includes('launch="vscode://file/C:/Users/henri/Documents/Projets/My%20Project"'));
   assert.ok(xml.includes('<audio silent="true"/>'));
   assert.strictEqual(escapeXml("a'b"), 'a&apos;b');
   assert.strictEqual(escapeXml('a\u0001b\tc'), 'ab\tc');
