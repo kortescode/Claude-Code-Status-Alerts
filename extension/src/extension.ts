@@ -9,7 +9,7 @@ import { speak } from './voice';
 
 const TITLE_VARIABLE = 'claudeCodeStatus';
 const TITLE_CONTEXT_KEY = 'statusAlerts.title';
-const DEFAULT_TITLE = '${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}';
+const DEFAULT_TITLE = '${claudeCodeStatus}${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}';
 
 let output: vscode.OutputChannel;
 let statusBar: vscode.StatusBarItem;
@@ -33,7 +33,10 @@ function projectName(): string {
   if (custom) {
     return custom;
   }
-  const fromTitle = nameFromTitle(vscode.workspace.getConfiguration('window').inspect<string>('title')?.workspaceValue);
+  // Like the projectName setting, a name coming from the workspace is ignored in Restricted Mode
+  const fromTitle = vscode.workspace.isTrusted
+    ? nameFromTitle(vscode.workspace.getConfiguration('window').inspect<string>('title')?.workspaceValue)
+    : undefined;
   if (fromTitle) {
     return fromTitle;
   }
@@ -60,11 +63,12 @@ function render(): void {
     const defaults: Record<string, string> = { idle: '⚪', working: '🔵', agents: '🔵', attention: '🟠', error: '🔴' };
     const symbol = symbols[status.state] ?? defaults[status.state] ?? '';
     if (symbol) {
-      title = c.get<string>('title.prefix', ' ') + symbol;
+      title = c.get<string>('title.prefix', '') + symbol;
       const count = status.state === 'agents' ? status.agents + status.tasks : status.state === 'idle' ? status.tasks : 0;
       if (count > 0) {
         title += c.get<string>('title.agentCount', '({count})').replace('{count}', () => String(count));
       }
+      title += c.get<string>('title.suffix', ' ');
     }
   }
   void vscode.commands.executeCommand('setContext', TITLE_CONTEXT_KEY, title);
@@ -245,7 +249,7 @@ async function chooseAlerts(): Promise<boolean> {
   const items: (vscode.QuickPickItem & { setting: string })[] = [
     { label: '$(symbol-color) Window title dot', description: '⚪ 🔵 🟠 🔴 at the end of the title, visible from the taskbar', setting: 'title.enabled' },
     { label: '$(layout-statusbar) Status bar', description: 'Claude status at the bottom of the window', setting: 'statusBar.enabled' },
-    { label: '$(bell) Desktop notification', description: 'Notification from your OS; click it to come back to the project', setting: 'notifications.enabled' },
+    { label: '$(bell) Desktop notification', description: 'Notification from your OS (on Windows, click it to come back to the project)', setting: 'notifications.enabled' },
     { label: '$(unmute) Voice', description: '"Capy Planet is done", spoken by your system voice', setting: 'voice.enabled' },
   ];
   const defaults: Record<string, boolean> = {
@@ -290,6 +294,9 @@ async function checkHooks(ctx: vscode.ExtensionContext, interactive: boolean): P
     return;
   }
   if (st.installed && st.pluginEnabled) {
+    if (!interactive && ctx.globalState.get<boolean>('duplicateHooksKept')) {
+      return;
+    }
     const pick = await vscode.window.showWarningMessage(
       'Status & Alerts hooks are installed twice (in settings.json and through the Claude Code plugin). Remove the copy in settings.json?',
       'Remove',
@@ -297,6 +304,8 @@ async function checkHooks(ctx: vscode.ExtensionContext, interactive: boolean): P
     );
     if (pick === 'Remove') {
       await runUninstall();
+    } else if (pick === 'Keep both') {
+      await ctx.globalState.update('duplicateHooksKept', true);
     }
     return;
   }
@@ -321,11 +330,11 @@ async function checkHooks(ctx: vscode.ExtensionContext, interactive: boolean): P
     }
     return;
   }
-  if (!interactive && ctx.globalState.get<boolean>('hooksPromptDismissed')) {
+  if (!interactive && (ctx.globalState.get<boolean>('hooksPromptDismissed') || snoozed(ctx, 'hooksPromptClosed'))) {
     return;
   }
   const pick = await vscode.window.showInformationMessage(
-    'Status & Alerts needs Claude Code hooks to know what Claude is doing. Add them to ~/.claude/settings.json? (A backup is kept.)',
+    'Status & Alerts needs Claude Code hooks to know what Claude is doing. Add them to ~/.claude/settings.json? (The original file is backed up.)',
     'Install hooks',
     'I use the plugin',
     'Not now',
@@ -339,7 +348,14 @@ async function checkHooks(ctx: vscode.ExtensionContext, interactive: boolean): P
     );
   } else if (pick === 'Not now') {
     await ctx.globalState.update('hooksPromptDismissed', true);
+  } else {
+    await ctx.globalState.update('hooksPromptClosed', Date.now());
   }
+}
+
+/** A prompt closed without an answer is not shown again for a day (several windows often start together). */
+function snoozed(ctx: vscode.ExtensionContext, key: string): boolean {
+  return Date.now() - ctx.globalState.get<number>(key, 0) < 24 * 3600_000;
 }
 
 async function runInstall(): Promise<void> {
@@ -379,11 +395,11 @@ async function checkTitle(ctx: vscode.ExtensionContext, interactive: boolean): P
     }
     return;
   }
-  if (!interactive && ctx.globalState.get<boolean>('titlePromptDismissed')) {
+  if (!interactive && (ctx.globalState.get<boolean>('titlePromptDismissed') || snoozed(ctx, 'titlePromptClosed'))) {
     return;
   }
   const pick = await vscode.window.showInformationMessage(
-    'Your window.title setting does not include the Claude status. Add ${claudeCodeStatus} at the end?',
+    'Your window.title setting does not include the Claude status. Add ${claudeCodeStatus} at the start?',
     'Add',
     'Not now',
   );
@@ -391,15 +407,17 @@ async function checkTitle(ctx: vscode.ExtensionContext, interactive: boolean): P
     const inspected = win.inspect<string>('title');
     const target =
       inspected?.workspaceValue !== undefined ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global;
-    await win.update('title', `${current}\${${TITLE_VARIABLE}}`, target);
+    await win.update('title', `\${${TITLE_VARIABLE}}${current}`, target);
   } else if (pick === 'Not now') {
     await ctx.globalState.update('titlePromptDismissed', true);
+  } else if (!pick) {
+    await ctx.globalState.update('titlePromptClosed', Date.now());
   }
 }
 
 async function firstRun(ctx: vscode.ExtensionContext): Promise<void> {
   await checkHooks(ctx, false);
-  if (!ctx.globalState.get<boolean>('alertsChosen')) {
+  if (!ctx.globalState.get<boolean>('alertsChosen') && !snoozed(ctx, 'alertsPromptClosed')) {
     const pick = await vscode.window.showInformationMessage(
       'Status & Alerts: choose how Claude Code alerts you (window title dot, status bar, desktop notification, voice).',
       'Choose',
@@ -410,6 +428,8 @@ async function firstRun(ctx: vscode.ExtensionContext): Promise<void> {
     }
     if (pick) {
       await ctx.globalState.update('alertsChosen', true);
+    } else {
+      await ctx.globalState.update('alertsPromptClosed', Date.now());
     }
   }
   await checkTitle(ctx, false);

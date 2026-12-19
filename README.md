@@ -5,12 +5,12 @@ See what Claude Code is doing without switching windows. A status dot in the VS 
 <!-- Screenshot: add docs/images/taskbar.gif here once recorded, with an absolute https URL -->
 
 ```
-main.py - Capy Planet - Visual Studio Code 🔵       Claude is working
-main.py - Capy Planet - Visual Studio Code 🔵(2)    Claude is done, 2 background agents or commands still running
-main.py - Capy Planet - Visual Studio Code 🟠       Claude needs you (permission or question)
-main.py - Capy Planet - Visual Studio Code 🔴       The turn ended on an error (rate limit, authentication...)
-main.py - Capy Planet - Visual Studio Code ⚪(1)    Claude is done, 1 background command still running (a dev server...)
-main.py - Capy Planet - Visual Studio Code ⚪       Claude is idle (the extension is active in this window)
+🔵 main.py - Capy Planet - Visual Studio Code       Claude is working
+🔵(2) main.py - Capy Planet - Visual Studio Code    Claude is done, 2 background agents or commands still running
+🟠 main.py - Capy Planet - Visual Studio Code       Claude needs you (permission or question)
+🔴 main.py - Capy Planet - Visual Studio Code       The turn ended on an error (rate limit, authentication...)
+⚪(1) main.py - Capy Planet - Visual Studio Code    Claude is done, 1 background command still running (a dev server...)
+⚪ main.py - Capy Planet - Visual Studio Code       Claude is idle (the extension is active in this window)
 ```
 
 ## Features

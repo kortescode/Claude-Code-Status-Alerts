@@ -57,6 +57,8 @@ export type HooksConfig = Record<string, HookGroup[]>;
  */
 export function hookCommand(kind: EventKind, limit: number): string {
   return [
+    // Event files hold prompts and tool input: readable by the user only
+    'umask 077',
     'd="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts"',
     'n=$(date +%s)',
     // Is a VS Code window listening? Each open window writes the time into its file every minute.

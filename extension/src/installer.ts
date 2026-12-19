@@ -1,8 +1,9 @@
 /**
  * Installs or removes the Claude Code hooks in the user's ~/.claude/settings.json.
  * Only entries containing HOOK_MARKER are touched; everything else is kept as is.
- * A backup of the file is written before every change, and the new content replaces the file in
- * one step, so Claude Code never reads a half-written settings file.
+ * Before the first change, the file is copied to settings.json.status-alerts-backup (kept, never overwritten).
+ * The new content replaces the file in one step, so Claude Code never reads a half-written settings file.
+ * A symlinked settings.json (dotfiles managers) is written through, so the link is kept.
  */
 
 import * as fs from 'fs';
@@ -34,19 +35,26 @@ function readSettings(file: string): Settings {
   return parsed as Settings;
 }
 
-function writeSettings(file: string, settings: Settings): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (fs.existsSync(file)) {
-    fs.copyFileSync(file, `${file}.status-alerts-backup`);
+function writeSettings(link: string, settings: Settings): void {
+  fs.mkdirSync(path.dirname(link), { recursive: true });
+  const backup = `${link}.status-alerts-backup`;
+  if (fs.existsSync(link) && !fs.existsSync(backup)) {
+    fs.copyFileSync(link, backup);
   }
+  const file = fs.existsSync(link) ? fs.realpathSync(link) : link;
   const text = JSON.stringify(settings, null, 2) + '\n';
-  const tmp = `${file}.status-alerts-tmp`;
+  // One temporary file per process: several windows may update the hooks at the same time
+  const tmp = `${file}.status-alerts-${process.pid}.tmp`;
   fs.writeFileSync(tmp, text, 'utf8');
   try {
     fs.renameSync(tmp, file);
-  } catch {
-    // Some Windows setups refuse to replace a file another program holds open: write in place
+  } catch (e) {
     fs.rmSync(tmp, { force: true });
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code !== 'EPERM' && code !== 'EBUSY' && code !== 'EACCES') {
+      throw e;
+    }
+    // Some Windows setups refuse to replace a file another program holds open: write in place
     fs.writeFileSync(file, text, 'utf8');
   }
 }

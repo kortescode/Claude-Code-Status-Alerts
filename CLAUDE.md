@@ -27,7 +27,7 @@ VS Code extension (extension/)
 Key facts this design relies on (verified in docs or VS Code source):
 
 - VS Code 1.93+ command `registerWindowTitleVariable(name, contextKey)`: the title template uses `${name}`, the value is the context key, per window. We register `claudeCodeStatus` bound to context key `statusAlerts.title`.
-- `package.json` `configurationDefaults` appends `${claudeCodeStatus}` to the default `window.title`. Users with their own title get a prompt to add it.
+- `package.json` `configurationDefaults` puts `${claudeCodeStatus}` at the start of the default `window.title` (visible even when the taskbar cuts long titles); `title.suffix` (a space) separates it from the rest. Users with their own title get a prompt to add it at the start.
 - Claude Code `Stop` and `SubagentStop` inputs carry `background_tasks` (entries with `type` and `status`); we count types `subagent`, `teammate`, `workflow` whose status is not finished. `SubagentStop` fires for nested agents too; `SubagentStart` does not fire for background agents, so we never count starts.
 - Title: ⚪ idle (extension active), 🔵 working, 🔵(N) agents + commands still running, ⚪(N) only commands left, 🟠 attention, 🔴 error. Commands are counted from `background_tasks` at Stop, Interrupt and SubagentStop; between those events the count is not refreshed. Alerts use the literal text of the workspace's own `window.title` as project name (`nameFromTitle`).
 - `UserPromptSubmit` also fires when a background agent reports back, so the title goes back to "working" then idle by itself.

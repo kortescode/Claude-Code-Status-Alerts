@@ -5,12 +5,12 @@ See what Claude Code is doing without switching windows. Status & Alerts adds a 
 <!-- Screenshot: add an https link to docs/images/taskbar.gif here once recorded -->
 
 ```
-main.py - Capy Planet - Visual Studio Code 🔵       Claude is working
-main.py - Capy Planet - Visual Studio Code 🔵(2)    Claude is done, 2 background agents or commands still running
-main.py - Capy Planet - Visual Studio Code 🟠       Claude needs you (permission or question)
-main.py - Capy Planet - Visual Studio Code 🔴       The turn ended on an error (rate limit, authentication...)
-main.py - Capy Planet - Visual Studio Code ⚪(1)    Claude is done, 1 background command still running (a dev server...)
-main.py - Capy Planet - Visual Studio Code ⚪       Claude is idle (the extension is active in this window)
+🔵 main.py - Capy Planet - Visual Studio Code       Claude is working
+🔵(2) main.py - Capy Planet - Visual Studio Code    Claude is done, 2 background agents or commands still running
+🟠 main.py - Capy Planet - Visual Studio Code       Claude needs you (permission or question)
+🔴 main.py - Capy Planet - Visual Studio Code       The turn ended on an error (rate limit, authentication...)
+⚪(1) main.py - Capy Planet - Visual Studio Code    Claude is done, 1 background command still running (a dev server...)
+⚪ main.py - Capy Planet - Visual Studio Code       Claude is idle (the extension is active in this window)
 ```
 
 ## Features
@@ -29,7 +29,7 @@ main.py - Capy Planet - Visual Studio Code ⚪       Claude is idle (the extensi
 ## Getting started
 
 1. Install the extension.
-2. Accept the prompt to install the Claude Code hooks. They are added to `~/.claude/settings.json` (a backup is kept). If you prefer, use the Claude Code plugin instead and choose "I use the plugin":
+2. Accept the prompt to install the Claude Code hooks. They are added to `~/.claude/settings.json` (the original file is kept as `settings.json.status-alerts-backup`). If you prefer, use the Claude Code plugin instead and choose "I use the plugin":
    ```
    /plugin marketplace add your-github-user/status-alerts
    /plugin install status-alerts@your-github-user
@@ -37,7 +37,7 @@ main.py - Capy Planet - Visual Studio Code ⚪       Claude is idle (the extensi
 3. Choose your alerts when asked. Window title dot, status bar and notifications are on by default; voice is off.
 4. Start a new Claude Code session in a folder open in VS Code. Sessions that were already running do not see new hooks.
 
-If you set your own `window.title`, the extension offers to add `${claudeCodeStatus}` at the end. You can also place it yourself, for example `"window.title": "${claudeCodeStatus} ${rootName}"` to show the dot first.
+The dot is placed at the start of the title, so it stays visible when the taskbar cuts long titles. If you set your own `window.title`, the extension offers to add `${claudeCodeStatus}` at the start. You can also place it yourself, for example `"window.title": "${claudeCodeStatus}${rootName}"`. To put it at the end instead, use `"${rootName}${claudeCodeStatus}"` and set `statusAlerts.title.prefix` to a space and `statusAlerts.title.suffix` to an empty string.
 
 ## Requirements
 
@@ -54,7 +54,8 @@ If you set your own `window.title`, the extension offers to add `${claudeCodeSta
 | `statusAlerts.title.enabled` | `true` | Fill the `${claudeCodeStatus}` title variable |
 | `statusAlerts.title.symbols` | ⚪ 🔵 🔵 🟠 🔴 | Symbol for idle, working, agents, attention and error |
 | `statusAlerts.title.agentCount` | `({count})` | Text added after the symbol when background agents or commands are still running |
-| `statusAlerts.title.prefix` | a space | Text placed before the symbol |
+| `statusAlerts.title.prefix` | empty | Text placed before the symbol |
+| `statusAlerts.title.suffix` | a space | Text placed after the symbol and count |
 | `statusAlerts.statusBar.enabled` | `true` | Show the status bar item |
 | `statusAlerts.notifications.enabled` | `true` | Show desktop notifications |
 | `statusAlerts.notifications.announce` | all | Events notified: `done`, `permission`, `question`, `error` |
@@ -70,7 +71,7 @@ If you set your own `window.title`, the extension offers to add `${claudeCodeSta
 | `statusAlerts.quietHours.from` / `to` | none | Hours without notification or voice, for example 23 to 8 |
 | `statusAlerts.repeatSeconds` | `20` | Do not repeat the same alert for a session within this time |
 | `statusAlerts.language` | `auto` | `auto` (VS Code language, or the voice's language on Windows), or `en`, `zh`, `hi`, `es`, `ar`, `fr`, `bn`, `pt`, `ru`, `id`, `de`, `ja` |
-| `statusAlerts.projectName` | from the title | Name used in alerts. By default the text of this workspace's own `window.title` (for example `"Musicae${claudeCodeStatus}"` gives "Musicae"), else the workspace name |
+| `statusAlerts.projectName` | from the title | Name used in alerts. By default the text of this workspace's own `window.title` (for example `"${claudeCodeStatus}Musicae"` gives "Musicae"), else the workspace name |
 | `statusAlerts.messages` | built in | Your own messages, with `{project}` and `{count}` |
 | `statusAlerts.agents.types` | subagent, teammate, workflow | Background task types counted as agents; other tasks (commands, monitors) are counted with the white dot and mentioned in the "done" alert |
 | `statusAlerts.staleMinutes` | `120` | Forget a session after this long without any event |
@@ -100,7 +101,7 @@ Run `Status & Alerts for Claude Code: Remove hooks` first, then uninstall the ex
 
 ## Privacy
 
-Everything stays on your machine. Event files are deleted within seconds, and no data is sent anywhere. See the [privacy policy](https://github.com/your-github-user/status-alerts/blob/main/PRIVACY.md).
+Everything stays on your machine. Event files are readable by you only, deleted within seconds by the window that handles them (after a few minutes if no window does), and no data is sent anywhere. See the [privacy policy](https://github.com/your-github-user/status-alerts/blob/main/PRIVACY.md).
 
 ## Licence
 

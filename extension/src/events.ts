@@ -107,8 +107,8 @@ export class EventWatcher {
   }
 
   start(): void {
-    fs.mkdirSync(this.eventsDir, { recursive: true });
-    fs.mkdirSync(this.windowsDir, { recursive: true });
+    fs.mkdirSync(this.eventsDir, { recursive: true, mode: 0o700 });
+    fs.mkdirSync(this.windowsDir, { recursive: true, mode: 0o700 });
     this.removeDeadWindows();
     this.heartbeat();
 
@@ -150,7 +150,7 @@ export class EventWatcher {
   /** Writes the current time into our window file, which tells the hooks this window is alive. */
   private heartbeat(): void {
     try {
-      fs.mkdirSync(this.windowsDir, { recursive: true });
+      fs.mkdirSync(this.windowsDir, { recursive: true, mode: 0o700 });
       fs.writeFileSync(this.windowFile, `${Math.floor(Date.now() / 1000)}\n`);
     } catch (e) {
       this.log(`Could not write the window file: ${String(e)}`);

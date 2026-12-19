@@ -24,6 +24,8 @@ export interface Session {
   prevAgents: number | null;
   /** Claude was idle when the current permission or question arrived (asked by a background task). */
   prevIdle: boolean;
+  /** When the current permission or question arrived (ms). */
+  attentionSince: number;
   /** Start of the current turn (ms), used for the "done" announcement. */
   turnStart: number | null;
   lastEvent: number;
@@ -97,7 +99,17 @@ export function countOtherTasks(payload: unknown, agentTypes: string[]): number 
 }
 
 export function newSession(id: string, now: number): Session {
-  return { id, state: 'idle', agents: 0, tasks: 0, prevAgents: null, prevIdle: false, turnStart: null, lastEvent: now };
+  return { id, state: 'idle', agents: 0, tasks: 0, prevAgents: null, prevIdle: false, attentionSince: 0, turnStart: null, lastEvent: now };
+}
+
+/**
+ * A PostToolUse arriving this soon after a permission or question is taken to be from a tool that
+ * finished just before it (hooks run in parallel and their files can land out of order), not an answer.
+ */
+export const RESUME_GRACE_MS = 1500;
+
+function hasTaskList(payload: unknown): boolean {
+  return Array.isArray((payload as { background_tasks?: unknown })?.background_tasks);
 }
 
 /** Applies one event to a session. Mutates the session and returns what to do next. */
@@ -131,7 +143,13 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
 
   switch (kind) {
     case 'session-start':
+      // Compaction (often in the middle of a long turn) keeps the conversation going: nothing changes
+      if ((payload as { source?: unknown })?.source === 'compact') {
+        return {};
+      }
       s.state = 'idle';
+      s.tasks = 0;
+      s.prevIdle = false;
       s.agents = 0;
       s.prevAgents = null;
       s.turnStart = null;
@@ -151,13 +169,14 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
       if (s.state !== 'attention') {
         s.prevAgents = s.state === 'agents' ? s.agents : 0;
         s.prevIdle = s.state === 'idle';
+        s.attentionSince = now;
       }
       s.state = 'attention';
       return { announce: kind };
 
     case 'resume':
       // After an approved permission the tool ran: back to the state before
-      if (s.state === 'attention') {
+      if (s.state === 'attention' && now - s.attentionSince >= RESUME_GRACE_MS) {
         const n = s.prevAgents ?? 0;
         const wasIdle = s.prevIdle;
         s.prevAgents = null;
@@ -187,7 +206,10 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
     }
 
     case 'interrupt':
-      s.tasks = countOtherTasks(payload, agentTypes);
+      // Without a task list, keep the command count; agents still running show up again at their SubagentStop
+      if (hasTaskList(payload)) {
+        s.tasks = countOtherTasks(payload, agentTypes);
+      }
       afterTurn(countAgents(payload, agentTypes));
       endTurn();
       return {};
@@ -212,10 +234,14 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
     case 'subidle': {
       // A subagent finished (possibly nested): refresh the count
       const n = countAgents(payload, agentTypes);
-      if (Array.isArray((payload as { background_tasks?: unknown })?.background_tasks)) {
+      if (hasTaskList(payload)) {
         s.tasks = countOtherTasks(payload, agentTypes);
       }
-      if (s.state === 'agents') {
+      if (s.state === 'idle' && n > 0) {
+        // Agents still running that the last end of turn did not list (after an interrupt)
+        s.state = 'agents';
+        s.agents = n;
+      } else if (s.state === 'agents') {
         if (n > 0) {
           s.agents = n;
         } else {

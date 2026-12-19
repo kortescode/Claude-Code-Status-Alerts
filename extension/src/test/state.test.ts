@@ -37,7 +37,7 @@ function scenario(steps: [EventKind, object | undefined, string][]): void {
   const s = newSession('x', 0);
   let t = 0;
   for (const [kind, payload, expected] of steps) {
-    t += 1000;
+    t += 2000; // longer than RESUME_GRACE_MS
     step(s, kind, payload, t, TYPES);
     assert.strictEqual(show(s), expected, `after ${kind}`);
   }
@@ -159,6 +159,39 @@ test('background commands are counted at each end of turn', () => {
   assert.strictEqual(s.tasks, 1);
 });
 
+test('compaction in the middle of a turn keeps the turn going', () => {
+  const s = newSession('x', 0);
+  step(s, 'prompt', undefined, 1000, TYPES);
+  step(s, 'session-start', { source: 'compact' }, 5000, TYPES);
+  assert.strictEqual(show(s), 'working');
+  assert.strictEqual(step(s, 'stop', tasks(), 61000, TYPES).turnSeconds, 60);
+  s.tasks = 2;
+  step(s, 'session-start', { source: 'resume' }, 62000, TYPES);
+  assert.strictEqual(s.tasks, 0);
+});
+
+test('interrupt without a task list keeps the command count, agents come back at their SubagentStop', () => {
+  const s = newSession('x', 0);
+  step(s, 'prompt', undefined, 1000, TYPES);
+  step(s, 'stop', tasks(agent('running', 'shell')), 2000, TYPES);
+  step(s, 'prompt', undefined, 3000, TYPES);
+  step(s, 'interrupt', { reason: 'user' }, 4000, TYPES);
+  assert.strictEqual(show(s), 'idle');
+  assert.strictEqual(s.tasks, 1);
+  step(s, 'subidle', tasks(agent(), agent('completed'), agent('running', 'shell')), 5000, TYPES);
+  assert.strictEqual(show(s), 'agents(1)');
+});
+
+test('PostToolUse right after a permission request does not clear it', () => {
+  const s = newSession('x', 0);
+  step(s, 'prompt', undefined, 1000, TYPES);
+  step(s, 'permission', undefined, 2000, TYPES);
+  step(s, 'resume', undefined, 2300, TYPES); // tool that finished just before
+  assert.strictEqual(show(s), 'attention');
+  step(s, 'resume', undefined, 9000, TYPES); // answered
+  assert.strictEqual(show(s), 'working');
+});
+
 test('stop reports turn duration and announcement', () => {
   const s = newSession('x', 0);
   step(s, 'prompt', undefined, 1000, TYPES);
@@ -244,7 +277,9 @@ test('install keeps other settings and hooks, uninstall restores them', () => {
   assert.strictEqual(after.cleanupPeriodDays, 36500);
   assert.strictEqual(after.hooks.PostToolUse.length, 2); // ruff + ours
   assert.strictEqual(after.hooks.Stop.length, 1);
-  assert.ok(fs.existsSync(file + '.status-alerts-backup'));
+  // The backup is the file as it was before the first change, never overwritten
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(file + '.status-alerts-backup', 'utf8')), original);
+  assert.deepStrictEqual(fs.readdirSync(dir).filter((n) => n.endsWith('.tmp')), []);
   assert.strictEqual(inst.hookStatus().installed, true);
 
   inst.uninstallHooks();
@@ -403,6 +438,7 @@ test('twelve built-in languages, each with every message and the project name', 
 
 test('project name from a window.title template', () => {
   assert.strictEqual(nameFromTitle('Musicae${claudeCodeStatus}'), 'Musicae');
+  assert.strictEqual(nameFromTitle('${claudeCodeStatus}Musicae'), 'Musicae');
   assert.strictEqual(nameFromTitle('Musicae - ${activeEditorShort}${separator}${rootName}${claudeCodeStatus}'), 'Musicae');
   assert.strictEqual(nameFromTitle('${activeEditorShort} | Capy Planet'), 'Capy Planet');
   assert.strictEqual(nameFromTitle('${dirty}${activeEditorShort}${separator}${rootName}${claudeCodeStatus}'), undefined);

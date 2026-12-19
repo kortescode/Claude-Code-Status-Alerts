@@ -49,7 +49,7 @@
   },
   "contributes": {
     "configurationDefaults": {
-      "window.title": "${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}${claudeCodeStatus}"
+      "window.title": "${claudeCodeStatus}${dirty}${activeEditorShort}${separator}${rootName}${separator}${profileName}${separator}${appName}"
     },
     "commands": [
       {
@@ -119,7 +119,7 @@
         "statusAlerts.title.enabled": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Fill the `${claudeCodeStatus}` window title variable. It is added to the default `#window.title#`; if you set your own title, add `${claudeCodeStatus}` where you want the status.",
+          "markdownDescription": "Fill the `${claudeCodeStatus}` window title variable. It is placed at the start of the default `#window.title#`, so the dot stays visible when the title is cut; if you set your own title, add `${claudeCodeStatus}` where you want the status.",
           "order": 1
         },
         "statusAlerts.title.symbols": {
@@ -165,8 +165,14 @@
         },
         "statusAlerts.title.prefix": {
           "type": "string",
+          "default": "",
+          "markdownDescription": "Text placed before the symbol. Set it to a space if you put `${claudeCodeStatus}` at the end of your title.",
+          "order": 4
+        },
+        "statusAlerts.title.suffix": {
+          "type": "string",
           "default": " ",
-          "description": "Text placed before the symbol.",
+          "markdownDescription": "Text placed after the symbol and count, before the rest of the title. Empty if you put `${claudeCodeStatus}` at the end of your title.",
           "order": 4
         },
         "statusAlerts.statusBar.enabled": {
