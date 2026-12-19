@@ -49,7 +49,7 @@ If you have your own `window.title`, the extension offers to add `${claudeCodeSt
 |---|---|---|
 | `statusAlerts.title.enabled` | `true` | Fill the `${claudeCodeStatus}` title variable |
 | `statusAlerts.title.symbols` | 🔵 🔵 🟠 🔴 | Symbol for working, agents, attention and error |
-| `statusAlerts.title.agentCount` | ` ({count})` | Text added while background agents run |
+| `statusAlerts.title.agentCount` | `({count})` | Text added while background agents run |
 | `statusAlerts.title.prefix` | a space | Text placed before the symbol |
 | `statusAlerts.statusBar.enabled` | `true` | Show the status bar item |
 | `statusAlerts.notifications.enabled` | `true` | Show desktop notifications |

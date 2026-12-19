@@ -55,7 +55,7 @@ function render(): void {
     const symbol = symbols[status.state] ?? defaults[status.state] ?? '';
     title = c.get<string>('title.prefix', ' ') + symbol;
     if (status.state === 'agents' && status.agents > 0) {
-      title += c.get<string>('title.agentCount', ' ({count})').replace('{count}', String(status.agents));
+      title += c.get<string>('title.agentCount', '({count})').replace('{count}', String(status.agents));
     }
   }
   void vscode.commands.executeCommand('setContext', TITLE_CONTEXT_KEY, title);

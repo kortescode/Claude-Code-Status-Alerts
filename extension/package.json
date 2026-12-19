@@ -143,7 +143,7 @@
         },
         "statusAlerts.title.agentCount": {
           "type": "string",
-          "default": " ({count})",
+          "default": "({count})",
           "markdownDescription": "Text added after the symbol while background agents run. `{count}` is the number of agents. Empty to hide the count.",
           "order": 3
         },
