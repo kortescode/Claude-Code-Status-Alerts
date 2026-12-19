@@ -58,7 +58,7 @@ claude plugin validate ./plugin && claude plugin validate .
 node scripts/set-identity.js --github <user> --publisher <id>   # replace GitHub user and VS Code publisher everywhere
 ```
 
-Release: bump `version` in `extension/package.json`, add a `## X.Y.Z` CHANGELOG entry, run `npm test` and `node scripts/build-plugin.js`, commit, push to main. `.github/workflows/release.yml` then tests, packages, publishes to Open VSX (trusted publishing, no token) and to the VS Code Marketplace (`VSCE_PAT` secret; without it, a warning says to upload the `.vsix` by hand), and creates the `vX.Y.Z` tag and GitHub release with the `.vsix` and the CHANGELOG section. It runs when `extension/package.json` changes on main, or by hand (Actions > Release > Run workflow); versions already published are skipped. Do not create the tag yourself: the release step only runs when the tag does not exist.
+Release: bump `version` in `extension/package.json`, add a `## X.Y.Z` CHANGELOG entry, run `npm test` and `node scripts/build-plugin.js`, commit, push to main. `.github/workflows/release.yml` then tests, packages, publishes to Open VSX, creates the `vX.Y.Z` tag and GitHub release with the `.vsix` and the CHANGELOG section, then publishes to the VS Code Marketplace. Both registries use trusted publishing (GitHub OIDC, `vsce publish --oidc` needs vsce 4+ and Node 22): no token is stored. Azure DevOps global PATs are being retired, so do not go back to a `VSCE_PAT` secret. It runs when `extension/package.json` changes on main, or by hand (Actions > Release > Run workflow); versions already published are skipped. Do not create the tag yourself: the release step only runs when the tag does not exist.
 
 ## Conventions
 
@@ -85,5 +85,5 @@ Release: bump `version` in `extension/package.json`, add a `## X.Y.Z` CHANGELOG 
 - [x] GitHub repo public, tag v0.2.0, release with the .vsix; repo Website field set to the Marketplace page
 - [x] VS Code Marketplace: publisher created, .vsix uploaded from the publisher portal
 - [x] Open VSX (Cursor, VSCodium): `kortescode` namespace claim approved, extension public
-- [ ] Automatic releases: register the trusted publisher on Open VSX (`kortescode` / `Claude-Code-Status-Alerts` / `release.yml`), add the `VSCE_PAT` secret on GitHub
+- [ ] Automatic releases: register the trusted publisher on Open VSX and a Trusted Publishing policy on the VS Code Marketplace (`kortescode` / `Claude-Code-Status-Alerts` / `release.yml`, no environment)
 - Claude Code plugin directory: not possible. Its validator (December 2026) accepts hooks, of any type, and scripts only from Verified organizations, and the plugin is only hooks. Users install the hooks from the extension, or from our own marketplace (`/plugin marketplace add kortescode/Claude-Code-Status-Alerts`).

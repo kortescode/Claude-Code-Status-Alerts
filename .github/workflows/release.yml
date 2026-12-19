@@ -1,6 +1,6 @@
 # Publishes the extension when its version changes on main (or when run by hand):
-# tests, .vsix, Open VSX (trusted publishing, no token), VS Code Marketplace (VSCE_PAT secret),
-# then the vX.Y.Z tag and GitHub release with the .vsix and the CHANGELOG section.
+# tests, .vsix, Open VSX, the vX.Y.Z tag and GitHub release (.vsix and CHANGELOG section), then the
+# VS Code Marketplace. Both registries use trusted publishing (GitHub OIDC): no token is stored.
 # Versions already published are skipped, so running it again is safe.
 name: Release
 
@@ -12,7 +12,7 @@ on:
 
 permissions:
   contents: write # create the tag and the GitHub release
-  id-token: write # Open VSX trusted publishing
+  id-token: write # trusted publishing on Open VSX and the VS Code Marketplace
 
 concurrency:
   group: release
@@ -61,16 +61,6 @@ jobs:
       - name: Publish to Open VSX
         run: npx --yes ovsx@1.5.0 publish "${{ steps.version.outputs.vsix }}" --trusted-publishing --skip-duplicate
 
-      - name: Publish to the VS Code Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: |
-          if [ -z "$VSCE_PAT" ]; then
-            echo "::warning::No VSCE_PAT secret: upload ${{ steps.version.outputs.vsix }} to the Marketplace by hand."
-            exit 0
-          fi
-          npx vsce publish --packagePath "${{ steps.version.outputs.vsix }}" --skip-duplicate
-
       - name: GitHub release
         if: steps.version.outputs.tagged == 'false'
         env:
@@ -87,3 +77,7 @@ jobs:
           - Or download the `.vsix` below and run `Extensions: Install from VSIX...`.
           EOF
           gh release create "v$V" "${{ steps.version.outputs.vsix }}" --title "v$V" --notes-file notes.md --target "$GITHUB_SHA"
+
+      # Last, so a Marketplace failure leaves Open VSX and the GitHub release done; re-running is safe.
+      - name: Publish to the VS Code Marketplace
+        run: npx --yes @vscode/vsce@4.1.1 publish --packagePath "${{ steps.version.outputs.vsix }}" --oidc --skip-duplicate
