@@ -16,7 +16,7 @@ export type SessionState = 'idle' | 'working' | 'agents' | 'attention' | 'error'
 export interface Session {
   id: string;
   state: SessionState;
-  /** Background agents running (meaningful in the "agents" state). */
+  /** Background agents known to be running, whatever Claude itself is doing. */
   agents: number;
   /** Other background tasks (commands, monitors) running at the last end of turn. */
   tasks: number;
@@ -112,8 +112,24 @@ function hasTaskList(payload: unknown): boolean {
   return Array.isArray((payload as { background_tasks?: unknown })?.background_tasks);
 }
 
-/** Applies one event to a session. Mutates the session and returns what to do next. */
-export function step(s: Session, kind: EventKind, payload: unknown, now: number, agentTypes: string[]): StepResult {
+/** True when a PostToolUse payload of the Agent tool says the agent was started in the background. */
+function launchedInBackground(payload: unknown): boolean {
+  const r = (payload as { tool_response?: unknown })?.tool_response as { status?: unknown; isAsync?: unknown } | undefined;
+  return !!r && typeof r === 'object' && (r.status === 'async_launched' || r.isAsync === true);
+}
+
+/**
+ * Applies one event to a session. Mutates the session and returns what to do next.
+ * @param fromAgent the hook fired inside a subagent (its input has an agent_id)
+ */
+export function step(
+  s: Session,
+  kind: EventKind,
+  payload: unknown,
+  now: number,
+  agentTypes: string[],
+  fromAgent = false,
+): StepResult {
   s.lastEvent = now;
 
   const endTurn = (): number | undefined => {
@@ -156,8 +172,8 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
       return {};
 
     case 'prompt':
+      // Background agents of earlier turns keep running: their count stays
       s.state = 'working';
-      s.agents = 0;
       s.prevAgents = null;
       if (s.turnStart === null) {
         s.turnStart = now;
@@ -186,7 +202,29 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
           s.agents = n;
         } else {
           s.state = wasIdle ? 'idle' : 'working';
-          s.agents = 0;
+        }
+      } else if (s.state === 'idle' || s.state === 'agents') {
+        // A tool ran although the turn looked over: the events that said so went missing
+        // (or were never sent to this window). Claude itself, or an agent nobody counted yet.
+        if (!fromAgent) {
+          s.state = 'working';
+          s.prevAgents = null;
+          if (s.turnStart === null) {
+            s.turnStart = now;
+          }
+        } else if (s.state === 'idle') {
+          s.state = 'agents';
+          s.agents = Math.max(s.agents, 1);
+        }
+      }
+      return {};
+
+    case 'launch':
+      // PostToolUse of the Agent tool, next to the 'resume' of the same call: only the count changes here
+      if (launchedInBackground(payload)) {
+        s.agents++;
+        if (s.state === 'idle') {
+          s.state = 'agents';
         }
       }
       return {};
@@ -232,12 +270,15 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
     }
 
     case 'subidle': {
-      // A subagent finished (possibly nested): refresh the count
-      const n = countAgents(payload, agentTypes);
-      if (hasTaskList(payload)) {
-        s.tasks = countOtherTasks(payload, agentTypes);
+      // A subagent finished (possibly nested): refresh the counts. Without a task list there is nothing to go by.
+      if (!hasTaskList(payload)) {
+        return {};
       }
-      if (s.state === 'idle' && n > 0) {
+      const n = countAgents(payload, agentTypes);
+      s.tasks = countOtherTasks(payload, agentTypes);
+      if (s.state === 'working') {
+        s.agents = n;
+      } else if (s.state === 'idle' && n > 0) {
         // Agents still running that the last end of turn did not list (after an interrupt)
         s.state = 'agents';
         s.agents = n;
@@ -269,7 +310,7 @@ export function step(s: Session, kind: EventKind, payload: unknown, now: number,
 /** Combined state of several sessions shown in one window: the most urgent wins. */
 export interface WindowStatus {
   state: SessionState;
-  /** Background agents of the sessions in the "agents" state. */
+  /** Background agents of the sessions in the "agents" or "working" state. */
   agents: number;
   /** Background commands and monitors of all sessions. */
   tasks: number;
@@ -286,7 +327,7 @@ export function combine(sessions: Iterable<Session>): WindowStatus {
     if (PRIORITY.indexOf(s.state) < PRIORITY.indexOf(best)) {
       best = s.state;
     }
-    if (s.state === 'agents') {
+    if (s.state === 'agents' || s.state === 'working') {
       agents += s.agents;
     }
   }

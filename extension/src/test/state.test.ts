@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { AlertSettings, allMessages, decideAlert, inQuietHours, languageOf, LANGUAGES, message, MESSAGES, nameFromTitle } from '../alerts';
-import { isInside, parsePayload } from '../events';
+import { isInside, parsePayload, transcriptInFolder } from '../events';
 import { spawnSync } from 'child_process';
 import { escapeMarkup, escapeXml, folderUri, toastTag, toastXml } from '../notify';
 import { EventKind, hookCommand } from '../hooks';
@@ -192,6 +192,59 @@ test('PostToolUse right after a permission request does not clear it', () => {
   assert.strictEqual(show(s), 'working');
 });
 
+const launched = { tool_name: 'Agent', tool_response: { isAsync: true, status: 'async_launched', agentId: 'a1' } };
+
+test('agents launched while Claude works are counted at once and survive the next prompt', () => {
+  const s = newSession('x', 0);
+  step(s, 'prompt', undefined, 1000, TYPES);
+  step(s, 'launch', launched, 2000, TYPES);
+  step(s, 'launch', launched, 3000, TYPES);
+  step(s, 'launch', { tool_name: 'Agent', tool_response: { status: 'completed' } }, 3500, TYPES); // foreground agent
+  assert.strictEqual(s.agents, 2);
+  assert.deepStrictEqual(combine([s]), { state: 'working', agents: 2, tasks: 0 });
+  step(s, 'subidle', tasks(agent('completed'), agent()), 4000, TYPES);
+  assert.strictEqual(s.agents, 1);
+  step(s, 'prompt', undefined, 5000, TYPES); // the finished agent reports back
+  assert.strictEqual(show(s), 'working');
+  assert.strictEqual(s.agents, 1);
+  step(s, 'stop', tasks(agent()), 6000, TYPES);
+  assert.strictEqual(show(s), 'agents(1)');
+});
+
+test('SubagentStop without a task list changes nothing', () => {
+  const s = newSession('x', 0);
+  step(s, 'prompt', undefined, 1000, TYPES);
+  step(s, 'stop', tasks(agent(), agent()), 2000, TYPES);
+  step(s, 'subidle', undefined, 3000, TYPES); // payload cut by the size limit
+  assert.strictEqual(show(s), 'agents(2)');
+});
+
+test('a tool used after the turn looked over means someone is working', () => {
+  const s = newSession('x', 0);
+  step(s, 'resume', undefined, 1000, TYPES); // Claude itself: its prompt event went missing
+  assert.strictEqual(show(s), 'working');
+  assert.strictEqual(step(s, 'stop', tasks(), 31000, TYPES).turnSeconds, 30);
+  step(s, 'resume', undefined, 32000, TYPES, true); // an agent nobody counted
+  assert.strictEqual(show(s), 'agents(1)');
+  step(s, 'resume', undefined, 33000, TYPES, true);
+  assert.strictEqual(show(s), 'agents(1)');
+  step(s, 'subidle', tasks(), 34000, TYPES);
+  assert.strictEqual(show(s), 'idle');
+  step(s, 'failure-error', undefined, 35000, TYPES);
+  step(s, 'resume', undefined, 36000, TYPES);
+  assert.strictEqual(show(s), 'error'); // an error stays until the next prompt
+});
+
+test('permission while agents run in the background: their count stays', () => {
+  const s = newSession('x', 0);
+  step(s, 'prompt', undefined, 1000, TYPES);
+  step(s, 'launch', launched, 2000, TYPES);
+  step(s, 'permission', undefined, 3000, TYPES);
+  step(s, 'resume', undefined, 9000, TYPES);
+  assert.strictEqual(show(s), 'working');
+  assert.strictEqual(s.agents, 1);
+});
+
 test('stop reports turn duration and announcement', () => {
   const s = newSession('x', 0);
   step(s, 'prompt', undefined, 1000, TYPES);
@@ -242,7 +295,22 @@ test('parsePayload reads a payload cut by the size limit', () => {
   const p = parsePayload(full.slice(0, 200));
   assert.strictEqual(p.sessionId, 's1');
   assert.strictEqual(p.cwd, '/home/h/proj');
+  assert.strictEqual(p.transcriptPath, 'x');
+  assert.strictEqual(p.agentId, '');
   assert.strictEqual(p.payload, undefined);
+  const sub = JSON.stringify({ session_id: 's1', cwd: '/tmp', agent_id: 'a7', agent_type: 'general-purpose', tool_response: 'y'.repeat(9000) });
+  assert.strictEqual(parsePayload(sub.slice(0, 300)).agentId, 'a7');
+  assert.strictEqual(parsePayload(sub).agentId, 'a7');
+});
+
+test('transcriptInFolder finds the folder a session was started in', () => {
+  const win = 'C:\\Users\\henri\\.claude\\projects\\c--Users-henri-Documents-Projets-Status-Alerts-for-Claude-Code\\0d52.jsonl';
+  const folder = process.platform === 'win32' ? 'c:\\Users\\henri\\Documents\\Projets\\Status Alerts for Claude Code' : 'c:/Users/henri/Documents/Projets/Status Alerts for Claude Code';
+  assert.ok(transcriptInFolder(win, folder));
+  assert.ok(!transcriptInFolder(win, folder.replace('Status Alerts', 'Status')));
+  assert.ok(transcriptInFolder('/home/h/.claude/projects/-home-h-my-app/s.jsonl', '/home/h/my.app/'));
+  assert.ok(!transcriptInFolder('/home/h/.claude/projects/-home-h-my-app-2/s.jsonl', '/home/h/my-app'));
+  assert.ok(!transcriptInFolder('', '/home/h/my-app'));
 });
 
 test('isInside matches folders and subfolders only', () => {
@@ -275,7 +343,7 @@ test('install keeps other settings and hooks, uninstall restores them', () => {
   inst.installHooks(); // twice: no duplicates
   const after = JSON.parse(fs.readFileSync(file, 'utf8'));
   assert.strictEqual(after.cleanupPeriodDays, 36500);
-  assert.strictEqual(after.hooks.PostToolUse.length, 2); // ruff + ours
+  assert.strictEqual(after.hooks.PostToolUse.length, 3); // ruff + ours (every tool, agent launches)
   assert.strictEqual(after.hooks.Stop.length, 1);
   // The backup is the file as it was before the first change, never overwritten
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(file + '.status-alerts-backup', 'utf8')), original);

@@ -78,6 +78,18 @@
             "async": true
           }
         ]
+      },
+      {
+        "matcher": "^(Agent|Task)$",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 10,
+            "command": "umask 077; d=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/status-alerts\"; n=$(date +%s); ok=; for w in \"$d\"/windows/*; do t=; [ -f \"$w\" ] && read -r t < \"$w\"; case \"$t\" in \"\"|*[!0-9]*) continue;; esac; if [ \"$t\" -gt $((n - 300)) ] && [ \"$t\" -lt $((n + 300)) ]; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat >/dev/null; exit 0; fi; mkdir -p \"$d/events\"; f=\"$d/events/$n-$$-launch\"; head -c 262144 > \"$f.tmp\"; cat >/dev/null; mv \"$f.tmp\" \"$f.json\"",
+            "async": true
+          }
+        ]
       }
     ],
     "Stop": [

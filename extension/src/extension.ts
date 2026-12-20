@@ -1,7 +1,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { AlertSettings, allMessages, CATEGORY, decideAlert, Language, languageOf, LANGUAGES, message, nameFromTitle } from './alerts';
-import { EventWatcher, HookEvent, isInside } from './events';
+import { EventOrigin, EventWatcher, HookEvent, isInside, transcriptInFolder } from './events';
 import { gitBashFound, hookStatus, installHooks, uninstallHooks } from './installer';
 import { EDITOR_APP_IDS, notify } from './notify';
 import { Announcement, combine, newSession, Session, step, StepResult } from './state';
@@ -46,6 +46,20 @@ function projectName(): string {
   return (vscode.workspace.name || (folder ? path.basename(folder.uri.fsPath) : 'Claude')).replace(/\s*\(Workspace\)$/i, '');
 }
 
+/** The folder of this window a session belongs to: where it was started (from its transcript path), else its cwd. */
+function folderOf(e: { cwd: string; transcriptPath: string }): string | undefined {
+  const folders = (vscode.workspace.workspaceFolders ?? []).filter((f) => f.uri.scheme === 'file');
+  return (
+    folders.find((f) => e.transcriptPath && transcriptInFolder(e.transcriptPath, f.uri.fsPath))?.uri.fsPath ??
+    (e.cwd ? folderFor(e.cwd) : undefined)
+  );
+}
+
+/** Events of the sessions this window follows are its own wherever their cwd is (Claude's shell can cd elsewhere). */
+function accepts(o: EventOrigin): boolean {
+  return (o.sessionId !== '' && sessions.has(o.sessionId)) || folderOf(o) !== undefined;
+}
+
 function folderFor(cwd: string): string | undefined {
   return (vscode.workspace.workspaceFolders ?? []).find((f) => f.uri.scheme === 'file' && isInside(cwd, f.uri.fsPath))?.uri
     .fsPath;
@@ -57,8 +71,8 @@ function render(): void {
   const status = combine(sessions.values());
   const c = cfg();
 
-  // Window title variable. The count is everything still running in the background once Claude's turn is over:
-  // agents (blue dot) plus background commands (white dot when they are all that is left).
+  // Window title variable. The count is everything running in the background: agents (blue dot, while Claude
+  // works or once its turn is over) plus background commands (white dot when they are all that is left).
   let title = '';
   if (c.get<boolean>('title.enabled', true)) {
     const symbols = c.get<Record<string, string>>('title.symbols', {});
@@ -66,7 +80,12 @@ function render(): void {
     const symbol = symbols[status.state] ?? defaults[status.state] ?? '';
     if (symbol) {
       title = c.get<string>('title.prefix', '') + symbol;
-      const count = status.state === 'agents' ? status.agents + status.tasks : status.state === 'idle' ? status.tasks : 0;
+      const count =
+        status.state === 'agents' || status.state === 'working'
+          ? status.agents + status.tasks
+          : status.state === 'idle'
+            ? status.tasks
+            : 0;
       if (count > 0) {
         title += c.get<string>('title.agentCount', '({count})').replace('{count}', () => String(count));
       }
@@ -82,16 +101,17 @@ function render(): void {
   }
   const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' : ''}`;
   const tasks = status.tasks > 0 ? plural(status.tasks, 'background command') : '';
+  const background = [status.agents > 0 ? plural(status.agents, 'agent') : '', tasks].filter(Boolean).join(', ');
   const text: Record<string, string> = {
     idle: tasks ? `$(check) Claude: ${tasks}` : '$(check) Claude',
-    working: '$(sync~spin) Claude',
+    working: background ? `$(sync~spin) Claude: ${background}` : '$(sync~spin) Claude',
     agents: `$(sync~spin) Claude: ${[plural(status.agents, 'agent'), tasks].filter(Boolean).join(', ')}`,
     attention: '$(bell) Claude needs you',
     error: '$(error) Claude error',
   };
   const tooltip: Record<string, string> = {
     idle: tasks ? 'Claude Code is idle, background commands are still running' : 'Claude Code is idle',
-    working: 'Claude Code is working',
+    working: background ? 'Claude Code is working, background tasks are running' : 'Claude Code is working',
     agents: 'Claude finished its turn, background agents are still running',
     attention: 'Claude Code is waiting for you (permission or question)',
     error: 'The last turn ended on an error',
@@ -213,12 +233,12 @@ function handle(e: HookEvent): void {
     s = newSession(id, e.time);
     sessions.set(id, s);
   }
-  const folder = folderFor(e.cwd);
+  const folder = folderOf(e);
   if (folder) {
     sessionFolders.set(id, folder);
   }
   const agentTypes = cfg().get<string[]>('agents.types', ['subagent', 'teammate', 'workflow']);
-  const res: StepResult = step(s, e.kind, e.payload, Date.now(), agentTypes);
+  const res: StepResult = step(s, e.kind, e.payload, Date.now(), agentTypes, e.agentId !== '');
   log(`${e.kind} -> ${s.state}${s.state === 'agents' ? ` (${s.agents})` : ''}${s.tasks ? ` +${s.tasks} commands` : ''} [${id.slice(0, 8)}]`);
 
   if (res.ended) {
@@ -456,7 +476,7 @@ export function activate(ctx: vscode.ExtensionContext): void {
     log(`registerWindowTitleVariable failed: ${String(e)}`),
   );
 
-  watcher = new EventWatcher((cwd) => folderFor(cwd) !== undefined, handle, log);
+  watcher = new EventWatcher(accepts, handle, log);
   try {
     watcher.start();
   } catch (e) {

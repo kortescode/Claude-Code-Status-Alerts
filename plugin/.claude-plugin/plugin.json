@@ -1,6 +1,6 @@
 {
   "name": "status-alerts",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Hooks for the Status & Alerts for Claude Code VS Code extension: Claude Code status in the window title, background agent count, desktop notifications and spoken announcements.",
   "author": {
     "name": "Henri Hardillier"

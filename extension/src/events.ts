@@ -6,7 +6,9 @@
  *                        refreshed; hooks write nothing when no file was refreshed recently
  *   events/<time>-<pid>-<kind>.json
  *
- * Each window takes only the events whose cwd is inside one of its folders. A file is claimed
+ * Each window takes the events of the sessions it already follows, of the sessions started in one
+ * of its folders (read from transcript_path), and the events whose cwd is inside one of its folders:
+ * Claude's shell can cd elsewhere (a temporary folder) and cwd follows it. A file is claimed
  * by renaming it, so two windows never process the same event. Unclaimed events are deleted
  * after a few minutes.
  */
@@ -20,8 +22,18 @@ export interface HookEvent {
   kind: EventKind;
   sessionId: string;
   cwd: string;
+  /** Set when the hook fired inside a subagent. */
+  agentId: string;
+  transcriptPath: string;
   payload: unknown;
   time: number;
+}
+
+/** What a window looks at to decide whether an event is its own. */
+export interface EventOrigin {
+  sessionId: string;
+  cwd: string;
+  transcriptPath: string;
 }
 
 const KINDS = new Set<string>([
@@ -37,6 +49,7 @@ const KINDS = new Set<string>([
   'failure-billing',
   'failure-error',
   'subidle',
+  'launch',
   'session-end',
 ]);
 
@@ -49,11 +62,23 @@ export function pulseRoot(): string {
   return path.join(configDir, 'status-alerts');
 }
 
-/** Reads session_id and cwd, even from a payload cut short by the hook's size limit. */
-export function parsePayload(text: string): { payload: unknown; sessionId: string; cwd: string } {
+export interface ParsedPayload extends EventOrigin {
+  payload: unknown;
+  agentId: string;
+}
+
+/** Reads session_id, cwd, transcript_path and agent_id, even from a payload cut short by the hook's size limit. */
+export function parsePayload(text: string): ParsedPayload {
   try {
-    const payload = JSON.parse(text) as { session_id?: unknown; cwd?: unknown };
-    return { payload, sessionId: String(payload.session_id ?? ''), cwd: String(payload.cwd ?? '') };
+    const payload = JSON.parse(text) as Record<string, unknown>;
+    const str = (name: string): string => (typeof payload[name] === 'string' ? (payload[name] as string) : '');
+    return {
+      payload,
+      sessionId: str('session_id'),
+      cwd: str('cwd'),
+      transcriptPath: str('transcript_path'),
+      agentId: str('agent_id'),
+    };
   } catch {
     const field = (name: string): string => {
       const m = new RegExp(`"${name}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(text);
@@ -66,8 +91,32 @@ export function parsePayload(text: string): { payload: unknown; sessionId: strin
         return m[1];
       }
     };
-    return { payload: undefined, sessionId: field('session_id'), cwd: field('cwd') };
+    return {
+      payload: undefined,
+      sessionId: field('session_id'),
+      cwd: field('cwd'),
+      transcriptPath: field('transcript_path'),
+      agentId: field('agent_id'),
+    };
   }
+}
+
+/**
+ * True when the transcript belongs to a session started in this folder. Claude Code keeps transcripts in
+ * projects/<folder path with every character other than a letter or digit replaced by "-">/<session>.jsonl.
+ */
+export function transcriptInFolder(transcriptPath: string, folder: string): boolean {
+  const parts = transcriptPath.split(/[\\/]+/);
+  if (parts.length < 2 || !folder) {
+    return false;
+  }
+  let dir = parts[parts.length - 2];
+  let expected = folder.replace(/[\\/]+$/, '').replace(/[^a-zA-Z0-9]/g, '-');
+  if (process.platform === 'win32' || process.platform === 'darwin') {
+    dir = dir.toLowerCase();
+    expected = expected.toLowerCase();
+  }
+  return dir === expected;
 }
 
 /** Normalises a path for comparison (case-insensitive on Windows and macOS). */
@@ -96,7 +145,7 @@ export class EventWatcher {
   private disposed = false;
 
   constructor(
-    private readonly accept: (cwd: string) => boolean,
+    private readonly accept: (origin: EventOrigin) => boolean,
     private readonly onEvent: (e: HookEvent) => void,
     private readonly log: (msg: string) => void,
   ) {
@@ -222,7 +271,7 @@ export class EventWatcher {
         continue;
       }
       const parsed = parsePayload(text);
-      if (!parsed.cwd || !this.accept(parsed.cwd)) {
+      if (!this.accept(parsed)) {
         this.deleteIfOld(f.full, now);
         continue;
       }
@@ -239,7 +288,15 @@ export class EventWatcher {
         /* ignore */
       }
       try {
-        this.onEvent({ kind: f.kind, sessionId: parsed.sessionId, cwd: parsed.cwd, payload: parsed.payload, time: f.mtime });
+        this.onEvent({
+          kind: f.kind,
+          sessionId: parsed.sessionId,
+          cwd: parsed.cwd,
+          agentId: parsed.agentId,
+          transcriptPath: parsed.transcriptPath,
+          payload: parsed.payload,
+          time: f.mtime,
+        });
       } catch (e) {
         this.log(`Error while handling ${f.name}: ${String(e)}`);
       }

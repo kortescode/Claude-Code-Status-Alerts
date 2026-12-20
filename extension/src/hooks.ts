@@ -33,6 +33,7 @@ export type EventKind =
   | 'failure-billing'
   | 'failure-error'
   | 'subidle'
+  | 'launch'
   | 'session-end';
 
 interface HookCommand {
@@ -78,7 +79,7 @@ export function hookCommand(kind: EventKind, limit: number): string {
   ].join('; ');
 }
 
-const FULL = 262144; // Stop / SubagentStop need background_tasks, which can come after long text
+const FULL = 262144; // Stop / SubagentStop need background_tasks, which can come after long text (agent launch: its response)
 const SMALL = 8192; // Other events only need session_id and cwd
 
 function hook(kind: EventKind, limit: number, async = true): HookCommand {
@@ -99,7 +100,12 @@ export function buildHooks(): HooksConfig {
       { matcher: 'elicitation_dialog|elicitation_url_dialog|agent_needs_input', hooks: [hook('question', SMALL)] },
     ],
     PreToolUse: [{ matcher: 'AskUserQuestion', hooks: [hook('question', SMALL)] }],
-    PostToolUse: [{ hooks: [hook('resume', SMALL)] }],
+    PostToolUse: [
+      { hooks: [hook('resume', SMALL)] },
+      // A background agent was launched: counted at once, without waiting for the end of the turn.
+      // The tool response (status "async_launched") comes after the agent's prompt, hence the full size.
+      { matcher: '^(Agent|Task)$', hooks: [hook('launch', FULL)] },
+    ],
     Stop: [{ hooks: [hook('stop', FULL)] }],
     Interrupt: [{ hooks: [hook('interrupt', FULL)] }],
     StopFailure: [

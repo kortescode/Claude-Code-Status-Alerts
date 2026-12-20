@@ -6,7 +6,7 @@ See what Claude Code is doing without switching windows. Status & Alerts adds a 
 
 ```
 🔵 main.py - My Project - Visual Studio Code       Claude is working
-🔵(2) main.py - My Project - Visual Studio Code    Claude is done, 2 background agents or commands still running
+🔵(2) main.py - My Project - Visual Studio Code    2 background agents or commands running (Claude working or done)
 🟠 main.py - My Project - Visual Studio Code       Claude needs you (permission or question)
 🔴 main.py - My Project - Visual Studio Code       The turn ended on an error (rate limit, authentication...)
 ⚪(1) main.py - My Project - Visual Studio Code    Claude is done, 1 background command still running (a dev server...)
@@ -16,7 +16,7 @@ See what Claude Code is doing without switching windows. Status & Alerts adds a 
 ## Features
 
 - **Window title status**, per window, through a `${claudeCodeStatus}` title variable. Nothing is written to your projects.
-- **Background count**: the number of background agents and commands still running once Claude is done. It goes down as agents finish, including agents launched by other agents. While agents run the dot stays blue; when only background commands are left (a dev server, a long wait), it turns white with their number, and the "done" alert says they are still running.
+- **Background count**: the number of background agents and commands running, shown as soon as an agent is launched, while Claude works and once it is done. It goes down as agents finish, including agents launched by other agents. While agents run the dot stays blue; when only background commands are left (a dev server, a long wait), it turns white with their number, and the "done" alert says they are still running.
 - **Active indicator**: a white dot shows the extension is running in that window while Claude is idle. Set the `idle` symbol to an empty string to hide it.
 - **Permission tracking**: when Claude or a background agent asks for a permission, the dot turns orange, then goes back to blue once you answer.
 - **Status bar item** with the same information. Click it to choose your alerts.

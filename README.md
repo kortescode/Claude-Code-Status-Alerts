@@ -6,7 +6,7 @@ See what Claude Code is doing without switching windows. A status dot in the VS 
 
 ```
 🔵 main.py - My Project - Visual Studio Code       Claude is working
-🔵(2) main.py - My Project - Visual Studio Code    Claude is done, 2 background agents or commands still running
+🔵(2) main.py - My Project - Visual Studio Code    2 background agents or commands running (Claude working or done)
 🟠 main.py - My Project - Visual Studio Code       Claude needs you (permission or question)
 🔴 main.py - My Project - Visual Studio Code       The turn ended on an error (rate limit, authentication...)
 ⚪(1) main.py - My Project - Visual Studio Code    Claude is done, 1 background command still running (a dev server...)
